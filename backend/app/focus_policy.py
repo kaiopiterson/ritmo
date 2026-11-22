@@ -7,6 +7,8 @@ from .models import FocusLog,FocusRecovery,Task
 
 MAX_FOCUS_SECONDS=30*60
 MIN_BREAK_MINUTES=5
+# Stopping a block before this many seconds counts as a false start: time is logged, no recovery is imposed.
+SHORT_FOCUS_GRACE_SECONDS=120
 
 
 def plan(minutes,break_minutes=5,completed_seconds=0):
