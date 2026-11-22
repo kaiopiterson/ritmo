@@ -136,6 +136,7 @@ test('sair da conta cancela encerramento pendente e conserva o foco no servidor'
   await form.getByRole('button', {name: 'Adicionar atividade'}).click();
   await page.getByRole('button', {name: 'Começar a focar', exact: true}).click();
   await page.getByRole('button', {name: 'Confirmar alterações', exact: true}).click();
+  await expect.poll(async () => (await state(page)).timer.running).toBe(true);
   const started = await state(page);
   await page.getByRole('button', {name: 'Encerrar timer e salvar tempo', exact: true}).click();
   const menu = page.getByRole('button', {name: 'Abrir menu', exact: true});
