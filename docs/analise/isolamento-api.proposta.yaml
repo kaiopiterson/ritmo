@@ -1,0 +1,10 @@
+# Proposal only. Not loaded by the default Compose or recovery scripts.
+# Requires explicit infrastructure approval before applying to the server.
+# Compose >= 2.24.4: !override must replace, rather than append, networks.
+services:
+  api:
+    networks: !override [private, api_egress]
+  web:
+    networks: !override [private, edge]
+networks:
+  api_egress: {}

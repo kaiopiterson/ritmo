@@ -9,7 +9,7 @@ from sqlmodel import Session, select
 
 from .audio_storage import AudioStore, _vault, _quota
 from .models import (ConversationRecording as Recording, ConversationTranscript as Transcript,
-    ConversationTranscriptReview as Review, ConversationAudioBlock as Block, User)
+    ConversationTranscriptReview as Review, User)
 
 RETENTION = 30 * 86400
 WORKER_LOCK = threading.Lock()
@@ -307,7 +307,6 @@ def maintain_transcripts(engine):
             recording = db.get(Recording, identifier)
             if not recording:
                 continue
-            user = db.get(User, recording.recorder_user_id)
             try:
                 # Lock current participants even when the old recorder was unlinked.
                 from .models import Conversation

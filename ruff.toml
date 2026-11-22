@@ -1,0 +1,5 @@
+target-version = "py312"
+
+[lint]
+# Start with correctness (Pyflakes), without rewriting the legacy formatting.
+select = ["F"]

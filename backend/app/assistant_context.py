@@ -1,5 +1,5 @@
 """Build a bounded, account-owned snapshot without credentials or private notes."""
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from sqlmodel import select
 from sqlalchemy import func

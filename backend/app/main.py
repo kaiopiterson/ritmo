@@ -19,12 +19,12 @@ from pydantic import BaseModel, Field as PField, SecretStr, field_validator
 from pwdlib import PasswordHash
 from sqlalchemy import event
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, SQLModel, create_engine, select
-from .models import Category, FocusLog, LoginSession, Proposal, Routine, Task, Timer, User, uid, AssistantProfile, AssistantMessage, OpenAIConnection
+from sqlmodel import Session, create_engine, select
+from .models import Category, FocusLog, LoginSession, Proposal, Routine, Task, Timer, User, uid, AssistantMessage, OpenAIConnection
 from .models import Project, TaskProject, FocusProject, Idea, Milestone, ProjectEntry
 from .models import Conversation, ConversationTurn
 from .models import ConversationAccess, ConversationAccessEvent
-from .conversation_access import accessible_query, lock_conversation, lock_people, owner_only, fresh_access, participant_ids, find_invitation, token_hash, audit_access, account_label
+from .conversation_access import accessible_query, lock_conversation, lock_people, owner_only, participant_ids, find_invitation, token_hash, audit_access, account_label
 from .conversation_audio import save_consent, withdraw_consent, invalidate_consents, delete_audio_metadata
 from .conversations import ACTIVE as CONVERSATION_ACTIVE, conversation_state, reconcile_conversation, control_conversation
 from .migrations import migrate
@@ -33,7 +33,7 @@ from .ai import provider, LocalProvider, OpenAIProvider, GROQ_MODEL
 from .assistant_budget import reserve
 from .assistant_context import get_profile, build_context, DEFAULT_GOAL, DEFAULT_PREFERENCES, DEFAULT_STARTER
 from .assistant_errors import explain, ConnectionNotConfigured, CredentialUnavailable
-from .credential_vault import encrypt_key, decrypt_key, vault
+from .credential_vault import encrypt_key, decrypt_key
 from . import account_terms
 from . import assistant_registration
 from . import focus_policy
@@ -138,11 +138,15 @@ attempts = defaultdict(deque)
 attempts_lock = threading.Lock()
 
 
-def throttle(request, bucket, limit):
-    key = (request.client.host if request.client else 'local', bucket)
+def throttle(key, limit):
+    """Sliding 10-minute window per explicit key (e.g. normalized e-mail or user id).
+
+    The API runs behind the web proxy, so the client IP is the proxy's address for every
+    user; IP-based keys would share one bucket across the whole instance.
+    """
     now = time.time()
     with attempts_lock:
-        # Bounded retention; no user-provided key, and no forwarded-IP trust.
+        # Bounded retention; keys are server-derived, never raw forwarded headers.
         for old in list(attempts):
             if not attempts[old] or attempts[old][-1] < now - 600:
                 del attempts[old]
@@ -180,7 +184,7 @@ def login_cookie(db, user, response):
 
 @app.post('/auth/register')
 def register(body: Credentials, request: Request, response: Response, db: DB):
-    throttle(request, 'auth', 20)
+    throttle(('register-global',), 60)
     if os.getenv('ALLOW_REGISTRATION', 'true').lower() != 'true':
         raise HTTPException(403, 'Novos cadastros desativados pelo administrador')
     if body.accept_terms_version != account_terms.VERSION:
@@ -217,7 +221,8 @@ def accept_account_terms(body: TermsInput, db: DB, user: Account):
 
 @app.post('/auth/login')
 def login(body: Credentials, request: Request, response: Response, db: DB):
-    throttle(request, 'auth', 20)
+    throttle(('login-global',), 300)
+    throttle(('login-email', hashlib.sha256(body.email.encode()).hexdigest()), 10)
     user = db.exec(select(User).where(User.email == body.email)).first()
     valid = passwords.verify(body.password, user.password if user else DUMMY_HASH)
     if not user or not valid:
@@ -993,8 +998,8 @@ def delete_conversation(conversation_id: str, body: ConversationDelete, db: DB, 
     delete_audio_metadata(db, item)
     for turn in db.exec(select(ConversationTurn).where(ConversationTurn.conversation_id == item.id)).all():
         db.delete(turn)
-    for event in db.exec(select(ConversationAccessEvent).where(ConversationAccessEvent.conversation_id == item.id)).all():
-        db.delete(event)
+    for access_event in db.exec(select(ConversationAccessEvent).where(ConversationAccessEvent.conversation_id == item.id)).all():
+        db.delete(access_event)
     if access:
         db.delete(access)
     db.flush()
@@ -1214,7 +1219,7 @@ class ConnectionCheckIn(BaseModel):
 def check_openai(body: ConnectionCheckIn, request: Request, db: DB, user: Account):
     if not body.confirm_api_request:
         raise HTTPException(400, 'Confirme que deseja fazer uma chamada de teste à API. Ela pode consumir créditos e não envia suas tarefas.')
-    throttle(request, 'assistant_check', 12)
+    throttle(('assistant-check', user.id), 12)
     status = connection_status(db, user)
     if status['provider'] not in ('openai', 'groq') or not status['configured']:
         assistant_failure(ConnectionNotConfigured())
@@ -1357,7 +1362,7 @@ def cancel_registration(identifier:str,db:DB,user:Account):
 def assistant(body: ChatIn, request: Request, db: DB, user: Account):
     scope_key=validate_assistant_scope(db,user,body.surface,body.project_id,body.routine_id)
     if os.getenv('AI_PROVIDER') != 'groq':
-        throttle(request, 'assistant', 60)
+        throttle(('assistant', user.id), 60)
     status = connection_status(db, user)
     if status['provider'] != 'local' and not body.use_ai:
         raise HTTPException(400, 'Autorize o envio do seu objetivo, preferências, contexto das rotinas e conversa para a Groq' if status['provider'] == 'groq' else 'Autorize o envio do seu objetivo, preferências, contexto das rotinas e conversa para a OpenAI')
