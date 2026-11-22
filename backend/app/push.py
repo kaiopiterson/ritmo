@@ -262,6 +262,10 @@ def _validate(body: SubscriptionIn):
         raise HTTPException(400, 'Chaves de notificação inválidas.') from None
     if len(p256dh) != 65 or p256dh[0] != 4 or len(auth) != 16:
         raise HTTPException(400, 'Chaves de notificação inválidas.')
+    try:
+        ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), p256dh)
+    except ValueError:
+        raise HTTPException(400, 'Chaves de notificação inválidas.') from None
 
 
 def create_router(db_session, current_user, throttle):

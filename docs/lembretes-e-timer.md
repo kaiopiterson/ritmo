@@ -7,7 +7,7 @@ Entrega da branch `feat/ux-timer-alertas`, a partir da análise de UX de 22/11/2
 - **Lembretes persistem.** A escolha fica salva por conta neste aparelho; recarregar a página não desliga os avisos. O menu mostra "Lembretes ativos" e permite desligar.
 - **Avisos com o Ritmo fechado (Web Push).** Fim do bloco, fim da pausa e horário de atividades agendadas. Funciona no Chrome/Edge/Firefox e no Android; no iPhone, só com o Ritmo adicionado à Tela de Início (iOS 16.4+). Botão "Testar aviso" confirma o recebimento.
 - **Clicar no aviso** abre ou traz de volta a janela do Ritmo.
-- **Título da aba e ícone do app** mostram o tempo e a fase ("24:13 · Foco · Ritmo").
+- **Título da aba** mostra o tempo e a fase ("24:13 · Foco · Ritmo"). O badge do app indica uma sessão/pausa ativa onde o sistema suporta; não mostra uma contagem regressiva no ícone.
 - **Mini-timer** (Chrome e Edge no computador; Firefox 151+): janela pequena sempre visível, com pausar, continuar e encerrar. Não aparece no celular.
 - **Encerrar** tem texto visível e espera 6 s com "Desfazer" antes de salvar.
 - **Falso início:** encerrar com menos de 2 min de foco registra o tempo, mas não impõe a pausa de 5 min.
@@ -44,3 +44,13 @@ A API precisa de saída HTTPS para os serviços de push (já existe para a Groq)
 ## Não validado
 
 Entrega real de push em aparelho físico (Android, iPhone instalado, Windows), pois o ambiente de teste não alcança os serviços de push. O fluxo foi coberto por testes de unidade (cifragem, assinatura VAPID, fila, idempotência, descarte de inscrições) e QA no navegador com o push indisponível.
+
+## Revisão para publicação de teste antes do merge
+
+A publicação usa a branch `feat/ux-timer-alertas`; a `main` permanece intacta. O endereço de teste é o endereço habitual do Ritmo, portanto a versão fica visível aos usuários dessa instância. Migração 11 aditiva, backup integral privado antes da atualização e imagens de retorno preparadas a partir da `main`. A reversão da aplicação não exige apagar as novas tabelas.
+
+Na revisão, foi acrescentada validação do ponto P-256 da inscrição: uma chave com tamanho/prefixo corretos, mas fora da curva, agora recebe 400 antes de ser salva e não pode interromper a fila durante a cifragem. Teste de regressão incluído; 260 testes de backend aprovados, com Ruff. Os testes de navegador acompanham a barra que agora fica oculta quando o cartão está visível e acrescentam cenários de encerramento com Desfazer, falso início e lembretes persistidos/desligados.
+
+Um encerramento aguardando os seis segundos também é cancelado ao sair, trocar de conta ou perder autenticação. Isso evita aplicar uma ação pendente a outra sessão de usuário. Há um cenário de regressão que sai durante a contagem e verifica que o foco original continua no servidor.
+
+Roteiro para experimentar: atualizar/reabrir o Ritmo; ativar **Lembretes** no menu e permitir avisos no navegador; usar **Testar aviso**; recarregar para conferir a escolha; criar/iniciar uma atividade explicitamente; observar o título da aba; usar **Encerrar** e **Desfazer**; testar o mini-timer em computador compatível. Fechar a aba durante os seis segundos de desfazer conserva o foco em execução. O aviso recebido após fechar o app precisa ser confirmado no aparelho real; build e testes automatizados não comprovam essa entrega.

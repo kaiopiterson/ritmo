@@ -117,13 +117,14 @@ export default function Home() {
       const messages:Chat[]=value.assistant_threads?.[scopeKey]||[];
       if (sessionOwner.current !== value.user.email) {
         cancelConfirmation();
+        setStopAt(null);
         sessionOwner.current = value.user.email;
         setSelectedFocusId(null); setChat(messages); setProjectToOpen(null); setConversationToOpen(null); setAiConsent(false); setAssistantSettingsOpen(false); setProposal(null);
       } else if (!chatSyncLocked.current) { setChat(previous=>JSON.stringify(previous)===JSON.stringify(messages)?previous:messages); }
       setData(value); setSyncedAt(value.server_time); setSyncProblem('');
     } catch (e) {
       if (generation !== refreshGeneration.current || loggingOut.current) return;
-      if ((e as Error & { status?: number }).status === 401) { cancelConfirmation(); setData(null); }
+      if ((e as Error & { status?: number }).status === 401) { cancelConfirmation(); setStopAt(null); setData(null); }
       else { setSyncProblem(navigator.onLine?'Não foi possível atualizar seu espaço.':'Você está sem conexão.'); }
     } finally { if (generation === refreshGeneration.current) setLoading(false); }
   }, [cancelConfirmation]);
@@ -134,6 +135,7 @@ export default function Home() {
 
   async function logout() {
     cancelConfirmation();
+    setStopAt(null);
     loggingOut.current = true;
     refreshGeneration.current++;
     try {

@@ -277,6 +277,18 @@ def test_test_message_only_reaches_own_devices(client, sent):
     assert [endpoint for endpoint, _ in sent] == [FCM + 'bia']
 
 
+def test_rejects_public_key_outside_curve_before_storing_subscription(client):
+    signup(client)
+    _, keys = device()
+    # Correct length and uncompressed prefix, but not a valid P-256 point.
+    invalid = {**keys, 'p256dh': b64(b'\x04' + b'\x00' * 64)}
+    response = client.post('/push/subscriptions', json={'endpoint': FCM + 'invalid', 'keys': invalid})
+    assert response.status_code == 400
+    with Session(main.engine) as db:
+        assert db.exec(select(PushSubscription)).all() == []
+    assert subscribe(client, FCM + 'valid').status_code == 200
+
+
 def test_short_stop_logs_time_without_imposing_recovery(client):
     signup(client)
     uid = user_id()
