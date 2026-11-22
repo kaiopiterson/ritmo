@@ -1,0 +1,80 @@
+diff --git a/backend/app/main.py b/backend/app/main.py
+index 4fc88dc..7ed5cd4 100644
+--- a/backend/app/main.py
++++ b/backend/app/main.py
+@@ -138,11 +138,15 @@ attempts = defaultdict(deque)
+ attempts_lock = threading.Lock()
+ 
+ 
+-def throttle(request, bucket, limit):
+-    key = (request.client.host if request.client else 'local', bucket)
++def throttle(key, limit):
++    """Sliding 10-minute window per explicit key (e.g. normalized e-mail or user id).
++
++    The API runs behind the web proxy, so the client IP is the proxy's address for every
++    user; IP-based keys would share one bucket across the whole instance.
++    """
+     now = time.time()
+     with attempts_lock:
+-        # Bounded retention; no user-provided key, and no forwarded-IP trust.
++        # Bounded retention; keys are server-derived, never raw forwarded headers.
+         for old in list(attempts):
+             if not attempts[old] or attempts[old][-1] < now - 600:
+                 del attempts[old]
+@@ -180,7 +184,7 @@ def login_cookie(db, user, response):
+ 
+ @app.post('/auth/register')
+ def register(body: Credentials, request: Request, response: Response, db: DB):
+-    throttle(request, 'auth', 20)
++    throttle(('register-global',), 60)
+     if os.getenv('ALLOW_REGISTRATION', 'true').lower() != 'true':
+         raise HTTPException(403, 'Novos cadastros desativados pelo administrador')
+     if body.accept_terms_version != account_terms.VERSION:
+@@ -217,7 +221,8 @@ def accept_account_terms(body: TermsInput, db: DB, user: Account):
+ 
+ @app.post('/auth/login')
+ def login(body: Credentials, request: Request, response: Response, db: DB):
+-    throttle(request, 'auth', 20)
++    throttle(('login-email', body.email), 10)
++    throttle(('login-global',), 300)
+     user = db.exec(select(User).where(User.email == body.email)).first()
+     valid = passwords.verify(body.password, user.password if user else DUMMY_HASH)
+     if not user or not valid:
+@@ -1214,7 +1219,7 @@ class ConnectionCheckIn(BaseModel):
+ def check_openai(body: ConnectionCheckIn, request: Request, db: DB, user: Account):
+     if not body.confirm_api_request:
+         raise HTTPException(400, 'Confirme que deseja fazer uma chamada de teste à API. Ela pode consumir créditos e não envia suas tarefas.')
+-    throttle(request, 'assistant_check', 12)
++    throttle(('assistant-check', user.id), 12)
+     status = connection_status(db, user)
+     if status['provider'] not in ('openai', 'groq') or not status['configured']:
+         assistant_failure(ConnectionNotConfigured())
+@@ -1357,7 +1362,7 @@ def cancel_registration(identifier:str,db:DB,user:Account):
+ def assistant(body: ChatIn, request: Request, db: DB, user: Account):
+     scope_key=validate_assistant_scope(db,user,body.surface,body.project_id,body.routine_id)
+     if os.getenv('AI_PROVIDER') != 'groq':
+-        throttle(request, 'assistant', 60)
++        throttle(('assistant', user.id), 60)
+     status = connection_status(db, user)
+     if status['provider'] != 'local' and not body.use_ai:
+         raise HTTPException(400, 'Autorize o envio do seu objetivo, preferências, contexto das rotinas e conversa para a Groq' if status['provider'] == 'groq' else 'Autorize o envio do seu objetivo, preferências, contexto das rotinas e conversa para a OpenAI')
+diff --git a/backend/tests/test_app.py b/backend/tests/test_app.py
+index 795f138..5c80973 100644
+--- a/backend/tests/test_app.py
++++ b/backend/tests/test_app.py
+@@ -216,6 +216,14 @@ def test_edit_validates_refs_and_does_not_apply_early(client):
+ 
+ 
+ def test_throttle(client):
+-    for _ in range(20):
++    for _ in range(10):
+         assert client.post('/auth/login', json={'accept_terms_version': 1, 'email': 'x@example.com', 'password': '0123456789'}).status_code == 401
+     assert client.post('/auth/login', json={'accept_terms_version': 1, 'email': 'x@example.com', 'password': '0123456789'}).status_code == 429
++
++
++def test_throttle_is_per_account_not_shared_by_all_clients(client):
++    # All requests share one proxy address in production; one account's failures must not block another.
++    for _ in range(10):
++        client.post('/auth/login', json={'accept_terms_version': 1, 'email': 'alvo@example.com', 'password': '0123456789'})
++    assert client.post('/auth/login', json={'accept_terms_version': 1, 'email': 'alvo@example.com', 'password': '0123456789'}).status_code == 429
++    assert client.post('/auth/login', json={'accept_terms_version': 1, 'email': 'outra@example.com', 'password': '0123456789'}).status_code == 401
