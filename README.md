@@ -1,5 +1,9 @@
 # Ritmo · Assistente Inteligente de Rotinas
 
+## Experiência para começar e retomar
+
+Meu dia mostra a próxima atividade antes do timer, permite escolher outra sem alterar a agenda e recolhe os indicadores em “Seu dia até aqui”. Buscas sem resultado têm recuperação própria, e falhas de sincronização oferecem tentar novamente sem perder o formulário. [Revisão de UX, decisões e próximos testes](docs/revisao-ux.md).
+
 ## Uso no celular e testes de navegador
 
 Controles com área mínima de 44 × 44, teclados adequados aos campos e confirmações do app com Cancelar em foco, Escape e navegação por teclado. Os fluxos principais passam a ser testados no CI em Android emulado e desktop, sem consumir a Groq ou usar dados reais. [Uso, validação e execução dos testes](docs/uso-no-celular.md).
