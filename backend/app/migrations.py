@@ -1,13 +1,13 @@
 """Numbered, additive migrations. Existing tables/columns are never recreated."""
 import time
-from sqlalchemy import insert, select, text
+from sqlalchemy import insert, select, text, inspect
 from sqlmodel import SQLModel
 from .models import Project, TaskProject, FocusProject, SchemaMigration, Idea, Milestone, ProjectEntry
 from .models import Conversation, ConversationTurn
 from .models import ConversationAccess, ConversationAccessEvent
 from .models import ConversationAudioConsent, ConversationAudioEvent
 from .models import ConversationRecording, ConversationAudioBlock, ConversationAudioGap, AudioStorageQuota
-from .models import ConversationTranscript, ConversationTranscriptReview, AccountTerms
+from .models import ConversationTranscript, ConversationTranscriptReview, AccountTerms, FocusRecovery
 
 
 def migrate(engine):
@@ -18,7 +18,7 @@ def migrate(engine):
     audio = [ConversationAudioConsent.__table__, ConversationAudioEvent.__table__]
     storage = [ConversationRecording.__table__, ConversationAudioBlock.__table__, ConversationAudioGap.__table__, AudioStorageQuota.__table__]
     transcripts = [ConversationTranscript.__table__, ConversationTranscriptReview.__table__]
-    controlled = {table.name for table in additions + growth + conversations + access + audio + storage + transcripts + [AccountTerms.__table__]} | {SchemaMigration.__tablename__}
+    controlled = {table.name for table in additions + growth + conversations + access + audio + storage + transcripts + [AccountTerms.__table__,FocusRecovery.__table__]} | {SchemaMigration.__tablename__}
     with engine.begin() as connection:
         if engine.dialect.name == 'postgresql':
             connection.execute(text('SELECT pg_advisory_xact_lock(734821907)'))
@@ -58,6 +58,14 @@ def migrate(engine):
         if connection.execute(select(SchemaMigration.version).where(SchemaMigration.version == 8)).first() is None:
             AccountTerms.__table__.create(connection, checkfirst=True)
             connection.execute(insert(SchemaMigration).values(version=8, applied_at=time.time()))
+        if connection.execute(select(SchemaMigration.version).where(SchemaMigration.version == 9)).first() is None:
+            FocusRecovery.__table__.create(connection,checkfirst=True)
+            connection.execute(insert(SchemaMigration).values(version=9,applied_at=time.time()))
+        if connection.execute(select(SchemaMigration.version).where(SchemaMigration.version == 10)).first() is None:
+            if 'surface' not in {c['name'] for c in inspect(connection).get_columns('assistantmessage')}:
+                connection.execute(text("ALTER TABLE assistantmessage ADD COLUMN surface VARCHAR NOT NULL DEFAULT 'overview'"))
+            connection.execute(text('CREATE INDEX IF NOT EXISTS ix_assistantmessage_surface ON assistantmessage (surface)'))
+            connection.execute(insert(SchemaMigration).values(version=10,applied_at=time.time()))
         # Privacy-preserving dumps omit audio payloads, metadata and its quota.
         # A restored ledger still needs an empty quota row to start fresh.
         if connection.execute(select(AudioStorageQuota.id).where(AudioStorageQuota.id == 1)).first() is None:

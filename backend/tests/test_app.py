@@ -104,7 +104,7 @@ def test_plan_priority_breaks_and_no_mutation_before_confirmation(client):
     proposal = response.json()
     assert response.status_code == 200
     assert proposal['changes'][0]['task_id'] == b['id']
-    assert proposal['changes'][1]['values']['scheduled_at'] - proposal['changes'][0]['values']['scheduled_at'] == 3000
+    assert proposal['changes'][1]['values']['scheduled_at'] - proposal['changes'][0]['values']['scheduled_at'] == 3600
     assert all(t['scheduled_at'] is None for t in client.get('/state').json()['tasks'])
     assert confirm(client, proposal).status_code == 200
 
@@ -139,7 +139,7 @@ def test_timer_pause_resume_no_double_accounting(client):
 
 def test_focus_automatically_enters_break_and_stops_after_break(client):
     signup(client)
-    own = task(client, minutes=1, break_minutes=1)
+    own = task(client, minutes=1, break_minutes=5)
     confirm(client, propose(client, own, 'start'))
     with Session(main.engine) as db:
         timer = db.exec(select(Timer)).one()

@@ -72,6 +72,11 @@ class Timer(SQLModel, table=True):
     version: int = 0
 
 
+class FocusRecovery(SQLModel, table=True):
+    user_id: str = Field(primary_key=True, foreign_key='user.id')
+    until: float = 0
+
+
 class FocusLog(SQLModel, table=True):
     id: str = Field(default_factory=uid, primary_key=True)
     user_id: str = Field(index=True, foreign_key='user.id')
@@ -104,6 +109,7 @@ class AssistantMessage(SQLModel, table=True):
     user_id: str = Field(index=True, foreign_key='user.id')
     role: str
     content: str
+    surface: str = Field(default='overview',index=True)
     created_at: float = Field(default_factory=time.time, index=True)
 
 

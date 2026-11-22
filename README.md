@@ -1,5 +1,17 @@
 # Ritmo · Assistente Inteligente de Rotinas
 
+## Contextos por área e material de apresentação
+
+A IA acompanha o menu aberto e o projeto/rotina selecionados, com históricos separados e propostas adequadas à função. Atualizações e respostas não rolam a página automaticamente. [Menus, contexto e comunicação](docs/contextos-e-comunicacao.md) · [Apresentação editável de 18 slides](docs/divulgacao/ritmo-apresentacao.pptx) · [Fontes para futuras alterações](docs/divulgacao/README.md) · [Estado atual e limites](docs/estado-atual.md).
+
+## Foco de até 30 minutos e pausas tranquilas
+
+Uma atividade de 2h é organizada em **quatro blocos de 30 minutos**, com **pausas de pelo menos cinco minutos**. A duração total fica preservada e o próximo bloco começa por clique. Cadastro manual e sugestões da IA mostram a divisão antes de confirmar. A pausa orienta respirar, descansar e beber água; o tempo dedicado não conclui a entrega automaticamente. [Regras, continuidade e exemplos](docs/foco-em-blocos.md).
+
+## Registrar o que foi combinado com a IA
+
+Descreva atividades ou uma rotina no chat. A IA prepara uma proposta editável; **Confirmar registro** salva os itens, e **Descartar proposta** cancela. O rascunho continua disponível na conta por dez minutos. Não há registro automático só por conversar nem início de timer na confirmação. [Exemplos, revisão e limites](docs/registro-pela-ia.md).
+
 ## Conversa a dois
 
 Módulo separado das tarefas e do foco. Termos de uso aceitos no cadastro (ou uma única vez para contas existentes), com autorização individual de áudio para cada conversa junto ao vínculo. Nenhum aceite inicia o microfone.
@@ -12,11 +24,11 @@ Capturas de até 10 minutos, áudio por sete dias e texto por trinta dias, com e
 
 ## Ideias, entregas e avanços
 
-**Minhas ideias** guarda possibilidades sem compromisso. Nos projetos, **Marcos e entregas** calcula o percentual por marcos verificáveis; **Histórico e avanços** registra ações/decisões mesmo sem timer. [Como usar e como o percentual funciona](docs/ideias-marcos-avancos.md). A IA continua somente de leitura; ideias e histórico manual não são enviados ao fornecedor.
+**Minhas ideias** guarda possibilidades sem compromisso. Nos projetos, **Marcos e entregas** calcula o percentual por marcos verificáveis; **Histórico e avanços** registra ações/decisões mesmo sem timer. [Como usar e como o percentual funciona](docs/ideias-marcos-avancos.md). A IA prepara cadastros mediante confirmação; ideias e histórico manual não são enviados ao fornecedor.
 
 ## Projetos e continuidade
 
-Nova área **Meus projetos**: resultado esperado, início/prazo, atividades vinculadas, próxima ação e dedicação separada do calendário. Timer acessível entre telas e recuperável ao reabrir. A IA agora apenas lê, responde e sugere; ações ficam nos botões manuais. [Uso, migração e teste de transcrição local](docs/projetos-e-continuidade.md).
+Nova área **Meus projetos**: resultado esperado, início/prazo, atividades vinculadas, próxima ação e dedicação separada do calendário. Timer acessível entre telas e recuperável ao reabrir. A IA lê, responde e prepara atividades/rotinas para confirmação; as operações sobre registros existentes ficam nos controles próprios. [Uso, migração e teste de transcrição local](docs/projetos-e-continuidade.md).
 
 ## IA atual: Groq compartilhada
 

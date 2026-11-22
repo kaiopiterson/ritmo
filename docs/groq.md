@@ -1,6 +1,8 @@
 # IA compartilhada do Ritmo — Groq
 
-A plataforma utiliza uma única chave Groq do administrador. Nenhum usuário precisa conectar ChatGPT, OpenAI ou cadastrar chave pessoal. O modelo padrão é `openai/gpt-oss-20b`: pesos abertos hospedados pela Groq, sem chamadas para a API OpenAI. As antigas conexões OpenAI ficam inativas enquanto `AI_PROVIDER=groq`; não há fallback pago. A IA agora é somente de leitura/resposta: não cria propostas nem altera agenda ou timer. Os botões manuais continuam com o fluxo de confirmação quando aplicável.
+O assistente agora também prepara [atividades e rotinas para confirmação](registro-pela-ia.md), sem gravação automática na agenda.
+
+A plataforma utiliza uma única chave Groq do administrador. Nenhum usuário precisa conectar ChatGPT, OpenAI ou cadastrar chave pessoal. O modelo padrão é `openai/gpt-oss-20b`: pesos abertos hospedados pela Groq, sem chamadas para a API OpenAI. As antigas conexões OpenAI ficam inativas enquanto `AI_PROVIDER=groq`; não há fallback pago. A IA lê, responde e prepara propostas de novas atividades/rotinas em Meu dia, Projetos e Rotinas; somente a confirmação do cartão registra os itens. Não altera compromissos existentes nem inicia timer. Ideias, Categorias e Progresso são consultivos, com contexto próprio. [Menus, privacidade e sugestões por área](contextos-e-comunicacao.md).
 
 ## Colocar a chave
 

@@ -19,8 +19,8 @@ async function request(path: string, body?: unknown, method = 'GET') {
   return result;
 }
 
-export default function AssistantSettings({ open, value, close, saved }: {
-  open: boolean; value: AssistantSettingsValue; close: () => void; saved: () => Promise<void>;
+export default function AssistantSettings({ open, value, close, saved,contextPath='/assistant/context' }: {
+  contextPath?:string;open: boolean; value: AssistantSettingsValue; close: () => void; saved: () => Promise<void>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [goal, setGoal] = useState('');
@@ -71,10 +71,10 @@ export default function AssistantSettings({ open, value, close, saved }: {
     </form></section>
     <section className="ai-settings-section"><h3>Você decide o que compartilhar</h3><p className="ai-settings-intro">Com sua autorização no chat, a Groq recebe seu objetivo, preferências, tarefas, rotinas, categorias, timer, projetos (resultado, datas, próxima ação e dedicação) e resumo de produtividade desta conta. Para respeitar a cota gratuita, enviamos até 30 tarefas, 20 rotinas e categorias, e as 6 mensagens mais recentes, com até 1.200 caracteres cada. Notas de tarefas, e-mail, senhas e chaves ficam fora do contexto.</p>
       <p className="fine-print">A Groq informa que não retém o conteúdo de inferência por padrão, com exceções para confiabilidade e investigação de abuso. <a href="https://console.groq.com/docs/your-data" target="_blank" rel="noopener noreferrer">Política de dados da Groq</a>.</p>
-      <div className="ai-settings-actions"><button className="subtle-button" disabled={busy} onClick={() => void run(async () => setContext(await request('/assistant/context')))}>Ver contexto da minha conta</button></div>
-      {context !== null && <pre className="ai-context-preview" aria-label="Contexto da minha conta">{JSON.stringify(context, null, 2)}</pre>}
-      <p className="fine-print">A conversa fica salva nesta conta para continuar em outros dispositivos. Mantemos até 200 mensagens. A IA apenas lê, responde e sugere. Use os botões do Ritmo para realizar ações; o fluxo de confirmação continua quando aplicável.</p>
-      <button className="subtle-button" disabled={busy} onClick={() => { if (window.confirm('Apagar o histórico do assistente desta conta? Suas rotinas e tarefas serão preservadas.')) void run(async () => { await request('/assistant/messages', {}, 'DELETE'); await saved(); setNotice('Histórico da conversa apagado desta conta.'); }); }}><Trash2 size={14} />Limpar conversa</button>
+      <div className="ai-settings-actions"><button className="subtle-button" disabled={busy} onClick={() => void run(async () => setContext(await request(contextPath)))}>Ver contexto desta área</button></div>
+      {context !== null && <pre className="ai-context-preview" aria-label="Contexto desta área">{JSON.stringify(context, null, 2)}</pre>}
+      <p className="fine-print">A conversa fica salva nesta conta para continuar em outros dispositivos. Mantemos até 200 mensagens. A IA pode preparar atividades e rotinas a partir da conversa. Revise o cartão e confirme para registrar. Nada é salvo na agenda só por conversar.</p>
+      <button className="subtle-button" disabled={busy} onClick={() => { if (window.confirm('Apagar o histórico do assistente de todas as áreas desta conta? Suas rotinas e tarefas serão preservadas.')) void run(async () => { await request('/assistant/messages', {}, 'DELETE'); await saved(); setNotice('Histórico da conversa apagado desta conta.'); }); }}><Trash2 size={14} />Limpar conversas de todas as áreas</button>
     </section>
     <div className="form-actions"><button className="secondary" onClick={close}>Voltar ao Ritmo</button></div>
   </dialog>;

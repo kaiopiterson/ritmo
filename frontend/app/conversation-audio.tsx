@@ -11,7 +11,7 @@ type Request=(path:string,body?:unknown,method?:string)=>Promise<unknown>;
 export default function ConversationAudio({item,busy,request,perform,refresh,recorder,reviewRequest=0}:{item:Conversation;busy:boolean;request:Request;perform:(fn:()=>Promise<void>)=>Promise<void>;refresh:()=>Promise<void>;recorder:RecorderControl;reviewRequest?:number}){
   const audio=item.access.audio;const sectionRef=useRef<HTMLDetailsElement>(null);const lastRequest=useRef(reviewRequest);
   const [error,setError]=useState('');const [notice,setNotice]=useState('');
-  useEffect(()=>{if(lastRequest.current===reviewRequest)return;lastRequest.current=reviewRequest;if(sectionRef.current){sectionRef.current.open=true;sectionRef.current.scrollIntoView({behavior:'smooth',block:'center'});}},[reviewRequest]);
+  useEffect(()=>{if(lastRequest.current===reviewRequest)return;lastRequest.current=reviewRequest;if(sectionRef.current){sectionRef.current.open=true;}},[reviewRequest]);
   async function act(fn:()=>Promise<void>){setError('');setNotice('');await perform(async()=>{try{await fn();}catch(e){setError((e as Error).message);throw e;}});}
   return <details ref={sectionRef} className="growth-section conversation-audio" open={!audio.audio_authorized}><summary>Permissão desta conversa <span>Individual</span></summary>
     <p className="fine-print">Os termos de uso pertencem à conta. Aqui você autoriza somente esta conversa. O convite não liga o microfone; o início com áudio exige clique explícito e autorização dos dois.</p>

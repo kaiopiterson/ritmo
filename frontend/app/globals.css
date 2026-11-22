@@ -39,3 +39,9 @@
 
 .auth-page.account-terms-page{grid-template-columns:1fr}.account-terms-page .auth-form>div{max-width:640px}.auth-form .sharing-consent{display:flex;align-items:flex-start;gap:10px;line-height:1.6}.auth-form .sharing-consent input{width:16px;height:16px;flex:0 0 16px;margin:2px 0;padding:0}.auth-form details{line-height:1.7;margin-top:16px}.account-terms-page h1{margin-bottom:16px}
 
+
+.assistant-registration{padding:18px;border-top:1px solid var(--line);background:#f5f8f0}.assistant-registration h3{font-size:16px;margin-bottom:8px}.assistant-registration>p{font-size:12px;line-height:1.6;margin-bottom:12px}.assistant-registration label{display:grid;gap:6px;font-size:12px;margin:10px 0}.assistant-registration input,.assistant-registration select{width:100%;min-width:0;border:1px solid var(--line);border-radius:6px;background:white;padding:9px}.assistant-registration fieldset{min-width:0;border:1px solid var(--line);border-radius:8px;margin:14px 0;padding:12px}.registration-durations{display:grid;grid-template-columns:1fr 1fr;gap:12px}.assistant-registration .form-actions{flex-wrap:wrap}.assistant-registration .fine-print{margin:10px 0}
+
+
+.focus-plan-preview{padding:12px;background:#eef3e6;border-radius:8px;font-size:12px;line-height:1.7;margin:12px 0;color:#36523c}.session-continuity>.fine-print{padding:8px 4px 0;line-height:1.5}
+

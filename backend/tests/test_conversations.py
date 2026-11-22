@@ -129,7 +129,7 @@ def test_cannot_run_two_conversations_including_awaiting_switch(client):
     assert control(client,b,'start').status_code==200
 
 
-def test_focus_and_conversation_do_not_interrupt_or_count_each_other(client):
+def test_focus_and_conversation_do_not_interrupt_or_count_each_other(client,monkeypatch):
     signup(client)
     item=task(client)
     identifier,_=conversation(client)
@@ -146,6 +146,7 @@ def test_focus_and_conversation_do_not_interrupt_or_count_each_other(client):
     assert after['timer']==before['timer'] and after['logs']==before['logs']
     assert session(client,identifier)['status']=='running'
     control(client,identifier,'end')
+    advance(monkeypatch,301)
     assert confirm(client,proposal).status_code==200
 
 

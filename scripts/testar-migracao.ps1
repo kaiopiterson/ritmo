@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Backup, [switch]$TestarAcesso, [switch]$TestarArmazenamento)
+param([Parameter(Mandatory=$true)][string]$Backup, [switch]$TestarAcesso, [switch]$TestarArmazenamento, [switch]$TestarRegistro)
 $ErrorActionPreference = 'Stop'
 $ritmoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $ritmoBackup = (Resolve-Path -LiteralPath $Backup).Path
@@ -27,11 +27,13 @@ from sqlalchemy import create_engine, inspect, text
 from app.migrations import migrate
 engine = create_engine(os.environ['DATABASE_URL'])
 tables = sorted(name for name in inspect(engine).get_table_names() if name not in {'schemamigration', 'audiostoragequota'})
+columns = {name:[column['name'] for column in inspect(engine).get_columns(name)] for name in tables}
+quote = lambda value: chr(34)+value.replace(chr(34),chr(34)*2)+chr(34)
 def fingerprint():
     result = {}
     with engine.connect() as db:
         for name in tables:
-            rows = [tuple(str(value) for value in row) for row in db.execute(text('SELECT * FROM "' + name + '"'))]
+            rows = [tuple(str(value) for value in row) for row in db.execute(text('SELECT '+','.join(quote(column) for column in columns[name])+' FROM '+quote(name)))]
             payload = json.dumps(sorted(rows), ensure_ascii=False).encode()
             result[name] = (len(rows), hashlib.sha256(payload).hexdigest())
     return result
@@ -44,6 +46,7 @@ print('PostgreSQL backup restored and migrated twice: all existing business-tabl
 '@
     if ($TestarAcesso) { $ritmoCode += "`nimport runpy; runpy.run_path('tests/check_access_postgres.py')`n" }
     if ($TestarArmazenamento) { $ritmoCode += "`nimport runpy; runpy.run_path('tests/check_audio_storage_postgres.py')`n" }
+    if ($TestarRegistro) { $ritmoCode += "`nimport runpy; runpy.run_path('tests/check_registration_postgres.py')`n" }
     docker run --rm --network ('container:' + $ritmoContainer) --memory 512m --cpus 1 -e DATABASE_URL=postgresql+psycopg://rotinas@127.0.0.1:5432/ritmo_check --entrypoint python assistente-rotinas-api -c $ritmoCode
     if ($LASTEXITCODE -ne 0) { throw 'A validação da migração falhou.' }
 } finally {

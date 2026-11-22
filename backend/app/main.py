@@ -35,6 +35,9 @@ from .assistant_context import get_profile, build_context, DEFAULT_GOAL, DEFAULT
 from .assistant_errors import explain, ConnectionNotConfigured, CredentialUnavailable
 from .credential_vault import encrypt_key, decrypt_key, vault
 from . import account_terms
+from . import assistant_registration
+from . import focus_policy
+from . import assistant_surfaces
 
 DATABASE_URL = os.getenv('DATABASE_URL', 'sqlite:///./rotinas.db')
 engine = create_engine(DATABASE_URL, connect_args={'check_same_thread': False} if DATABASE_URL.startswith('sqlite') else {}, pool_pre_ping=True)
@@ -290,7 +293,7 @@ class TaskIn(BaseModel):
     category_id: str | None = None
     routine_id: str | None = None
     minutes: int = PField(default=30, ge=1, le=240)
-    break_minutes: int = PField(default=5, ge=1, le=60)
+    break_minutes: int = PField(default=5, ge=5, le=60)
     priority: int = PField(default=2, ge=1, le=3)
     scheduled_at: float | None = PField(default=None, ge=0, le=4102444800)
 
@@ -320,7 +323,7 @@ def check_schedule(db, user, changes):
             tasks.pop(c['task_id'], None)
     slots = sorted([t for t in tasks.values() if t['scheduled_at'] is not None and t['status'] == 'pending'], key=lambda t: t['scheduled_at'])
     for a, b in zip(slots, slots[1:]):
-        if a['scheduled_at'] + (a['minutes'] + a['break_minutes']) * 60 > b['scheduled_at']:
+        if a['scheduled_at'] + focus_policy.plan(a['minutes'],a['break_minutes'])['reserved_minutes'] * 60 > b['scheduled_at']:
             raise HTTPException(409, f'Conflito de horário entre “{a["title"]}” e “{b["title"]}”. Ajuste os horários ou use Organizar dia.')
 
 
@@ -385,13 +388,11 @@ def plan_changes(db, user, start):
     timer = get_timer(db, user)
     tasks = [t for t in rows(db, Task, user) if t.status == 'pending' and not (timer.phase != 'idle' and t.id == timer.task_id)]
     tasks.sort(key=lambda t: (t.priority, t.scheduled_at or float('inf'), t.created_at, t.id))
-    cursor = start
-    if timer.phase != 'idle' and timer.task_id:
-        cursor = max(cursor, (timer.ends_at or start + timer.remaining) + 5 * 60)
+    cursor = max(start,focus_policy.available_after_session(db,user,timer,time.time()))
     changes = []
     for task in tasks:
         changes.append({'action': 'edit', 'task_id': task.id, 'title': task.title, 'values': {'scheduled_at': cursor}})
-        cursor += (task.minutes + task.break_minutes) * 60
+        cursor += focus_policy.plan(task.minutes,task.break_minutes)['reserved_minutes'] * 60
     return changes
 
 
@@ -427,11 +428,12 @@ def reconcile(db, timer):
     if timer.phase == 'focus':
         log_focus(db, timer, timer.elapsed + max(0, end - timer.started_at), end)
         task = db.get(Task, timer.task_id)
+        focus_policy.recover(db,timer.user_id,end,task.break_minutes if task else 5)
         timer.phase = 'break'
         timer.elapsed = 0
         timer.started_at = end
-        timer.ends_at = end + (task.break_minutes if task else 5) * 60
-        timer.remaining = (task.break_minutes if task else 5) * 60
+        timer.ends_at = end + max(5,task.break_minutes if task else 5) * 60
+        timer.remaining = max(5,task.break_minutes if task else 5) * 60
     if timer.phase == 'break' and now >= timer.ends_at:
         timer.phase = 'ready'
         timer.running = False
@@ -447,6 +449,9 @@ def stop_timer(db, timer):
     if timer.phase == 'focus':
         seconds = timer.elapsed + (max(0, now - timer.started_at) if timer.running else 0)
         log_focus(db, timer, seconds, now)
+        if seconds>0:
+            task=db.get(Task,timer.task_id)
+            focus_policy.recover(db,timer.user_id,now,task.break_minutes if task else 5)
     timer.phase = 'idle'
     timer.running = False
     timer.started_at = timer.ends_at = None
@@ -462,12 +467,14 @@ def start_timer(db, timer, task):
     if timer.phase not in ('idle', 'ready'):
         raise HTTPException(409, 'Encerre o timer atual antes de iniciar outro')
     now = time.time()
+    focus_policy.require_recovered(db,db.get(User,task.user_id),now)
+    block_seconds=focus_policy.task_plan(db,db.get(User,task.user_id),task)['next_block_seconds']
     timer.task_id = task.id
     timer.phase = 'focus'
     timer.running = True
     timer.started_at = now
-    timer.ends_at = now + task.minutes * 60
-    timer.remaining = task.minutes * 60
+    timer.ends_at = now + block_seconds
+    timer.remaining = block_seconds
     timer.elapsed = 0
     timer.cycle_id = uid()
     link = db.get(TaskProject, task.id)
@@ -484,6 +491,8 @@ def confirm(proposal_id: str, db: DB, user: Account):
     if proposal.revision != user.revision:
         raise HTTPException(409, 'Sua agenda mudou em outro dispositivo. Revise uma nova proposta.')
     changes = json.loads(proposal.changes)
+    if not isinstance(changes,list):
+        raise HTTPException(409,'Use a confirmação própria do registro sugerido pela IA.')
     check_schedule(db, user, changes)
     timer = get_timer(db, user)
     for change in changes:
@@ -558,7 +567,10 @@ def state(db: DB, user: Account):
     logs = rows(db, FocusLog, user)
     logs.sort(key=lambda x: x.ended_at, reverse=True)
     projects, task_projects = project_state(db, user, timer, time.time())
-    return {'account_terms': account_terms.state(db, user), 'user': {'name': user.name, 'email': user.email}, 'revision': user.revision, 'server_time': time.time(), 'tasks': tasks, 'categories': rows(db, Category, user), 'routines': rows(db, Routine, user), 'timer': timer, 'logs': logs[:500], 'total_focus_seconds': sum(x.seconds for x in logs), 'ideas': rows(db, Idea, user), 'projects': projects, 'task_projects': task_projects, 'conversations': conversations, 'ai_provider': connection_status(db, user)['provider'], 'assistant_messages': recent_messages(db, user, 40), 'assistant_settings': public_settings(db, user)}
+    dedicated = {}
+    for log in logs:dedicated[log.task_id]=dedicated.get(log.task_id,0)+log.seconds
+    task_values=[{**t.model_dump(),'focus_plan':focus_policy.plan(t.minutes,t.break_minutes,dedicated.get(t.id,0))} for t in tasks]
+    return {'assistant_registrations':assistant_registration.pending_all(db,user),'assistant_surfaces':assistant_surfaces.PROFILES,'assistant_threads':assistant_threads(db,user),'focus_recovery_until':focus_policy.recovery_until(db,user),'assistant_registration': assistant_registration.pending(db,user), 'account_terms': account_terms.state(db, user), 'user': {'name': user.name, 'email': user.email}, 'revision': user.revision, 'server_time': time.time(), 'tasks': task_values, 'categories': rows(db, Category, user), 'routines': rows(db, Routine, user), 'timer': timer, 'logs': logs[:500], 'total_focus_seconds': sum(x.seconds for x in logs), 'ideas': rows(db, Idea, user), 'projects': projects, 'task_projects': task_projects, 'conversations': conversations, 'ai_provider': connection_status(db, user)['provider'], 'assistant_messages': recent_messages(db, user, 40), 'assistant_settings': public_settings(db, user)}
 
 
 class ProjectIn(BaseModel):
@@ -1133,9 +1145,27 @@ def withdraw_conversation_audio_consent(conversation_id: str, db: DB, user: Acco
     return {'ok': True, 'audio_authorized': False}
 
 
-def recent_messages(db, user, limit=20):
-    messages = db.exec(select(AssistantMessage).where(AssistantMessage.user_id == user.id).order_by(AssistantMessage.created_at.desc(), AssistantMessage.id.desc()).limit(limit)).all()
-    return [{'role': m.role, 'content': m.content, 'created_at': m.created_at} for m in reversed(messages)]
+def recent_messages(db, user, limit=20,surface='overview'):
+    query=select(AssistantMessage).where(AssistantMessage.user_id==user.id)
+    if surface is not None:query=query.where(AssistantMessage.surface==surface)
+    messages=db.exec(query.order_by(AssistantMessage.created_at.desc(),AssistantMessage.id.desc()).limit(limit)).all()
+    return [{'role':m.role,'content':m.content,'created_at':m.created_at,'surface':m.surface} for m in reversed(messages)]
+
+
+def assistant_threads(db,user):
+    result={}
+    for message in recent_messages(db,user,200,surface=None):
+        result.setdefault(message['surface'],[]).append(message)
+    return {key:values[-40:] for key,values in result.items()}
+
+
+def validate_assistant_scope(db,user,surface,project_id=None,routine_id=None):
+    if (project_id and surface!='projects') or (routine_id and surface!='routines'):
+        raise HTTPException(422,'Seleção incompatível com a área do assistente.')
+    if project_id:owned(db,Project,project_id,user)
+    if routine_id:owned(db,Routine,routine_id,user)
+    if surface=='conversations':raise HTTPException(409,'A conversa a dois tem controles próprios e fica fora do assistente de organização.')
+    return assistant_surfaces.key(surface,project_id,routine_id)
 
 
 def connection_status(db, user):
@@ -1271,8 +1301,9 @@ def disconnect_openai(db: DB, user: Account):
 
 
 @app.get('/assistant/context')
-def assistant_context(db: DB, user: Account):
-    context = build_context(db, user, get_timer(db, user), time.time())
+def assistant_context(db: DB, user: Account,surface:assistant_surfaces.Surface='overview',project_id:str|None=None,routine_id:str|None=None):
+    validate_assistant_scope(db,user,surface,project_id,routine_id)
+    context = build_context(db, user, get_timer(db, user), time.time(),surface,project_id,routine_id)
     db.commit()
     return context
 
@@ -1281,6 +1312,8 @@ def assistant_context(db: DB, user: Account):
 def clear_assistant_messages(db: DB, user: Account):
     for message in rows(db, AssistantMessage, user):
         db.delete(message)
+    for proposal in rows(db,Proposal,user):
+        if not proposal.applied and assistant_registration.public(proposal):db.delete(proposal)
     db.commit()
     return {'ok': True}
 
@@ -1291,13 +1324,38 @@ class Turn(BaseModel):
 
 
 class ChatIn(BaseModel):
+    surface: assistant_surfaces.Surface = 'overview'
+    project_id: str|None = PField(default=None,max_length=80)
+    routine_id: str|None = PField(default=None,max_length=80)
+    intent: Literal['conversation','primary_suggestion','secondary_suggestion']='conversation'
     message: str = PField(min_length=1, max_length=2000)
     history: list[Turn] = PField(default_factory=list, max_length=10)
     use_ai: bool = False
 
 
+@app.post('/assistant/registrations/{identifier}/confirm')
+def confirm_registration(identifier:str,body:assistant_registration.RegistrationDraft,db:DB,user:Account):
+    result=assistant_registration.apply(db,user,identifier,body,check_schedule)
+    db.add(AssistantMessage(user_id=user.id,role='assistant',content=result['message'],surface=result['surface']))
+    db.flush()
+    old=db.exec(select(AssistantMessage).where(AssistantMessage.user_id==user.id)
+        .order_by(AssistantMessage.created_at.desc(),AssistantMessage.id.desc()).offset(200)).all()
+    for message in old:db.delete(message)
+    db.commit()
+    return result
+
+
+@app.delete('/assistant/registrations/{identifier}')
+def cancel_registration(identifier:str,db:DB,user:Account):
+    proposal=assistant_registration.own_proposal(db,user,identifier)
+    if proposal.applied:raise HTTPException(409,'Este registro já foi confirmado.')
+    db.delete(proposal);db.commit()
+    return {'ok':True}
+
+
 @app.post('/assistant')
 def assistant(body: ChatIn, request: Request, db: DB, user: Account):
+    scope_key=validate_assistant_scope(db,user,body.surface,body.project_id,body.routine_id)
     if os.getenv('AI_PROVIDER') != 'groq':
         throttle(request, 'assistant', 60)
     status = connection_status(db, user)
@@ -1307,24 +1365,30 @@ def assistant(body: ChatIn, request: Request, db: DB, user: Account):
         if not status['configured']:
             assistant_failure(ConnectionNotConfigured())
         reserve(engine, user.id)
-    context = build_context(db, user, get_timer(db, user), time.time())
-    history = [{'role': m['role'], 'content': m['content']} for m in recent_messages(db, user)]
+    context = build_context(db, user, get_timer(db, user), time.time(),body.surface,body.project_id,body.routine_id,body.intent)
+    history = [{'role': m['role'], 'content': m['content']} for m in recent_messages(db, user,surface=scope_key)]
     try:
         selected = selected_assistant(db, user, status)
         intent = selected.respond(body.message, context, history)
+        draft=getattr(intent,'registration',None)
+        if draft is not None:
+            draft=assistant_registration.RegistrationDraft.model_validate(draft)
     except Exception as error:
         assistant_failure(error)
-    db.add(AssistantMessage(user_id=user.id, role='user', content=body.message))
-    db.add(AssistantMessage(user_id=user.id, role='assistant', content=intent.reply))
-    # Read-only assistant: ignore any action-like fields, even from a faulty provider.
-    # Manual UI endpoints retain their existing proposal/confirmation workflow.
+    allowed=assistant_surfaces.PROFILES[body.surface]['can_register']
+    registration=assistant_registration.prepare(db,user,draft,scope_key,body.project_id) if draft and allowed else None
+    reply=intent.reply+ ('\n\nProposta preparada, ainda não registrada. Revise e use Confirmar registro para salvar.' if registration else '')
+    if draft and not allowed:reply+='\n\nNesta área, vamos explorar sem criar compromissos. Para registrar atividades, use Meu dia, Projetos ou Rotinas.'
+    db.add(AssistantMessage(user_id=user.id, role='user', content=body.message,surface=scope_key))
+    db.add(AssistantMessage(user_id=user.id, role='assistant', content=reply,surface=scope_key))
+    # Model output can prepare only a bounded creation draft; no timer/edit/delete.
     db.commit()
     # Retain at most 200 private messages per account; only the latest 20 go to AI.
     old_messages = db.exec(select(AssistantMessage).where(AssistantMessage.user_id == user.id).order_by(AssistantMessage.created_at.desc(), AssistantMessage.id.desc()).offset(200)).all()
     for old in old_messages:
         db.delete(old)
     db.commit()
-    return {'reply': intent.reply, 'proposal': None}
+    return {'reply': reply, 'proposal': None,'registration':registration}
 
 
 @app.get('/health')

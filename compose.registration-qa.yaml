@@ -1,0 +1,10 @@
+# Optional QA override: one synthetic chat may reach the configured Groq API.
+# Never attach production database, volumes or tunnel.
+services:
+  api:
+    env_file:
+      - path: .env.groq
+        required: true
+    environment:
+      AI_PROVIDER: groq
+    networks: [qa, qa-edge]

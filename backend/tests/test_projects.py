@@ -87,7 +87,7 @@ def test_project_and_links_are_account_owned(client):
     assert 'PRIVATE-PROJECT' not in client.get('/assistant/context').text
 
 
-def test_focus_attribution_survives_relink_and_history_is_not_backfilled(client):
+def test_focus_attribution_survives_relink_and_history_is_not_backfilled(client,monkeypatch):
     signup(client)
     a = project(client, 'A')
     b = project(client, 'B')
@@ -100,6 +100,8 @@ def test_focus_attribution_survives_relink_and_history_is_not_backfilled(client)
     client.post('/timer', json={'action': 'stop', 'version': timer['version']})
     assert link(client, item, a).status_code == 200
     assert state_project(client, a)['focus_seconds'] == 0
+    from test_conversations import advance
+    advance(monkeypatch,301)
     confirm(client, propose(client, item, 'start'))
     assert link(client, item, b, a).status_code == 409  # No moving an active session.
     with Session(main.engine) as db:
@@ -122,7 +124,7 @@ def test_focus_attribution_survives_relink_and_history_is_not_backfilled(client)
 def test_reopen_after_expiry_logs_only_block_once_and_no_new_focus(client):
     signup(client)
     identifier = project(client)
-    item = task(client, minutes=1, break_minutes=1)
+    item = task(client, minutes=1, break_minutes=5)
     link(client, item, identifier)
     confirm(client, propose(client, item, 'start'))
     with Session(main.engine) as db:
@@ -166,7 +168,7 @@ def test_project_context_has_read_only_mode_and_no_private_notes(client):
     response = client.get('/assistant/context')
     assert response.status_code == 200, response.text
     context = response.json()
-    assert context['assistant_mode'] == 'read_only'
+    assert context['assistant_mode'] == 'registration_with_confirmation'
     assert context['projects'][0]['id'] == identifier
     assert context['projects'][0]['starts_on'] == '2026-01-01'
     assert context['tasks'][0]['project_id'] == identifier
@@ -175,7 +177,7 @@ def test_project_context_has_read_only_mode_and_no_private_notes(client):
 
 def test_additive_migration_preserves_legacy_rows_and_is_repeatable(tmp_path):
     engine = create_engine('sqlite:///' + str(tmp_path / 'legacy.db'))
-    excluded = {'project', 'taskproject', 'focusproject', 'schemamigration', 'idea', 'milestone', 'projectentry', 'conversation', 'conversationturn', 'conversationaccess', 'conversationaccessevent', 'conversationaudioconsent', 'conversationaudioevent', 'conversationrecording', 'conversationaudioblock', 'conversationaudiogap', 'audiostoragequota', 'conversationtranscript', 'conversationtranscriptreview', 'accountterms'}
+    excluded = {'project', 'taskproject', 'focusproject', 'schemamigration', 'idea', 'milestone', 'projectentry', 'conversation', 'conversationturn', 'conversationaccess', 'conversationaccessevent', 'conversationaudioconsent', 'conversationaudioevent', 'conversationrecording', 'conversationaudioblock', 'conversationaudiogap', 'audiostoragequota', 'conversationtranscript', 'conversationtranscriptreview', 'accountterms', 'focusrecovery'}
     SQLModel.metadata.create_all(engine, tables=[table for table in SQLModel.metadata.sorted_tables if table.name not in excluded])
     with Session(engine) as db:
         db.add(User(id='legacy-user', email='legacy@example.com', name='Legacy', password='existing-hash'))
@@ -189,6 +191,6 @@ def test_additive_migration_preserves_legacy_rows_and_is_repeatable(tmp_path):
         assert db.get(Task, 'legacy-task').title == 'Preservar'
         assert db.exec(select(FocusLog)).one().seconds == 600
         assert db.exec(select(Project)).all() == []
-        assert len(db.exec(select(SchemaMigration)).all()) == 8
+        assert len(db.exec(select(SchemaMigration)).all()) == 10
     engine.dispose()
 

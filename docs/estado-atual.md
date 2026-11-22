@@ -1,0 +1,39 @@
+# Estado atual do Ritmo
+
+Referência: 22/11/2026. Acesso: https://ritmo.cortexlab.software. Repositório: https://github.com/kaiopiterson/ritmo.
+
+## Funcionalidades entregues
+
+- Contas autenticadas, separação de dados, categorias, rotinas, atividades, planejamento e lembretes na experiência web/PWA.
+- Ideias sem compromisso; projetos com resultado, início/prazo, próxima ação, marcos e histórico manual de avanços. Prazo transcorrido, tempo dedicado e percentual de entregas são independentes. Marcos concluídos sobre marcos definidos determinam o percentual; tempo de foco não altera esse cálculo.
+- Foco em blocos de até 30 minutos, pausas mínimas de cinco, retomada explícita e recuperação persistida. Atividade de duas horas mantém 120 minutos de dedicação e reserva 140 minutos de calendário com a recuperação final. Cadastro não inicia atividade.
+- Assistente de organização pela Groq, contexto/histórico/propostas por menu e por projeto/rotina selecionados. Registro revisável com confirmação, expiração, proteção contra duplicação e vínculos ao projeto confirmado.
+- Rolagem sob controle da pessoa: atualização de dados e resposta da IA não deslocam a página; botão explícito mostra o fim do chat.
+- Conversa a dois separada: convites, vínculo, autorização bilateral, turnos, início/pausa/retomada de timer e captura juntos por ação explícita. Whisper.cpp/base local produz transcrição provisória e final; há correção e identificação manual dos falantes, revisão e exclusão para as duas contas.
+- Áudio criptografado com retenção de sete dias; texto por trinta dias. Limite de dez minutos por captura. Os conteúdos da conversa a dois não são enviados à IA externa de organização.
+
+## Base técnica e preservação
+
+Next.js/TypeScript, FastAPI/Python, PostgreSQL 17 e Docker Compose isolado. PostgreSQL sem porta pública. Acesso HTTPS pelo túnel existente, sem mudança nesta entrega. Variáveis e chaves permanecem fora do repositório.
+
+Schema 10 acrescenta `AssistantMessage.surface` e índice; mensagens antigas permanecem em Meu dia. Propostas anteriores continuam compatíveis. A migração não reescreve tarefas, horários, dedicação, marcos ou conteúdo antigo. Backup privado pré-atualização e migração repetida de uma cópia PostgreSQL preservaram contagens e hashes das colunas anteriores. O dump de operação exclui os conteúdos sensíveis de áudio/transcrição conforme a política existente; não é backup integral dessas conversas.
+
+## Verificação desta entrega
+
+228 testes aprovados no Windows e no Linux. Build/TypeScript aprovados. QA em navegador com dados sintéticos verificou estabilidade de rolagem durante sincronização, comando explícito do chat, troca de menu com resposta pendente, contexto da rotina e criação confirmada vinculada ao projeto. Duas chamadas reais à Groq usaram somente dados sintéticos. PostgreSQL temporário verificou migração e concorrência de acesso, armazenamento e confirmação de registro. Apresentação de 18 slides exportada, validada e inspecionada visualmente.
+
+Atualização publicada em 22/11/2026 somente nos serviços API/web do Ritmo. Conferência pública HTTPS aprovou os sete perfis de área, privacidade do contexto de Ideias, proteção de propriedade, bloqueio da IA na conversa a dois, títulos dos menus e ausência de rolagem automática. Não chamou a IA nem o microfone. API, web e banco saudáveis; schema 10 confirmado; banco, volumes e túnel preservados.
+
+## Limites e evolução
+
+- É PWA responsiva; APK/Android nativo ainda não entregue.
+- Rotina é agrupamento; repetição diária/semanal automática ainda não implementada.
+- Lembretes com a página fechada dependem de evolução com push/agendamento. Tela acordada é tentativa quando a plataforma permite; não impede fechamento pelo sistema ou usuário.
+- Timer é recuperável por horários persistidos. Microfone pode parar ao fechar, bloquear ou suspender o navegador e não reinicia sozinho ao reabrir. Lacunas de captura precisam permanecer visíveis.
+- Transcrição é por processamento local em blocos, com atraso e possíveis erros; não há diarização automática, resumo externo ou exportação conjunta de conversa entregues.
+- Groq depende de disponibilidade, limites e condições do fornecedor. Não há promessa de gratuidade ou capacidade ilimitadas.
+- Históricos do assistente e contexto são limitados; conversa com a IA não é memória completa do aplicativo.
+
+Próximas prioridades propostas: validar linguagem e sugestões por área com uso real; decidir recorrência e lembretes em segundo plano; planejar Android; evoluir revisão, resumo e exportação da conversa com controles dos dois participantes. Não são compromissos de prazo.
+
+[Detalhes de validação](../VALIDACAO.md) · [Menus e comunicação](contextos-e-comunicacao.md) · [Apresentação editável](divulgacao/ritmo-apresentacao.pptx).
