@@ -12,6 +12,7 @@ __pycache__/
 backups/
 test-results/
 playwright-report/
+e2e/test-results/
 .venv/
 *.tsbuildinfo
 .private-backups/

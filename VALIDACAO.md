@@ -1,5 +1,13 @@
 # Validação do MVP — 16/11/2026
 
+## Celular, confirmações acessíveis e fluxos no CI — 22/11/2026
+
+Oito confirmações nativas substituídas por diálogo do aplicativo com nome/descrição, foco inicial em Cancelar, ciclo de Tab/Shift+Tab, Escape e retorno do foco sem rolar. Confirmação pendente cancelada ao perder/trocar a conta e sair da página. Cartões de revisão e início explícito mantidos sem confirmações redundantes. Duração com teclado numérico, e-mail/senha com autofill adequado e chat com tecla Enviar. Botões com alvo mínimo de 44 × 44, incluindo continuidade; formulários com nome acessível.
+
+Build/TypeScript e 14 casos Playwright aprovados localmente em Android emulado e desktop (46.1s, incluindo erros JavaScript e contador de microfone persistente entre recargas). Cobertura de cadastro, atividade, confirmação/início, timer após recarga, proposta da IA simulada/persistida/editável, confirmação aninhada com cancelamento/exclusão, rolagem durante sincronização, conversa sem microfone, tela de 320 px e perda de autenticação. Imagens mobile/desktop inspecionadas visualmente. Evidências locais em `test-results/mobile-e2e.log` e `e2e/test-results/`, fora do Git. Os primeiros testes detectaram estilos ainda menores que 44 e escape do ciclo de Tab; ambos corrigidos antes da publicação.
+
+O CI agora inclui esses fluxos com API real em SQLite temporário, Next em loopback e IA simulada fora do código de produção. Sem chaves, conteúdo real, microfone, Groq ou modelos baixados. Nenhum arquivo de dados/Compose/túnel de produção alterado. A suíte de 235 testes de backend continua no check separado. Emulação não substitui validação física com Android/TalkBack. [Uso e reprodução](docs/uso-no-celular.md).
+
 ## Revisão externa e throttle por conta — 22/11/2026
 
 Análise/patch originais do commit `089739f` preservados na `develop`; patch aplicado com `git apply`. Login usa hash do e-mail normalizado, tetos globais de login/cadastro separados e limitação do assistente/checagem por conta. Sem confiar em cabeçalhos de IP. O teto global de login precede a criação de chaves de e-mail. API declara um worker; cookie seguro já estava ativo em produção. Limpeza de lint restrita ao código de produção, sem refatoração geral.

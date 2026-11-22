@@ -15,7 +15,7 @@ async function init(ctx){await ctx.addInitScript(()=>{window.__mic=0;window.__st
 async function poll(fn,timeout=90000){const end=Date.now()+timeout;while(Date.now()<end){const value=await fn();if(value)return value;await new Promise(resolve=>setTimeout(resolve,700));}throw new Error('QA condition timeout');}
 try{
   await init(owner);await init(peer);a=await owner.newPage();b=await peer.newPage();
-  for(const page of [a,b]){page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());page.on('request',r=>{if(new URL(r.url()).pathname==='/api/assistant')ai++;});}
+  for(const page of [a,b]){page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(new URL(r.url()).pathname==='/api/assistant')ai++;});}
   // Actual signup UI must require terms; no audio permission is requested here.
   await a.goto(root);await a.getByRole('button',{name:'Criar conta',exact:true}).click();
   await a.getByLabel('Como podemos chamar você?',{exact:true}).fill('QA início conjunto');

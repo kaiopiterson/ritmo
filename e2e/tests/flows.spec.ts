@@ -1,0 +1,214 @@
+import {test, expect, type Page} from '@playwright/test';
+import {randomUUID} from 'node:crypto';
+
+const headers = {Origin: 'http://127.0.0.1:4173', 'X-Ritmo-Client': 'web'};
+const microphoneCalls = new WeakMap<Page, number>();
+const pageErrors = new WeakMap<Page, string[]>();
+async function state(page: Page) {
+  const response = await page.request.get('/api/state');
+  expect(response.status()).toBe(200);
+  return response.json();
+}
+async function signup(page: Page) {
+  await page.goto('/');
+  await page.getByRole('button', {name: 'Criar conta', exact: true}).click();
+  await expect(page.getByLabel('E-mail', {exact: true})).toHaveAttribute('autocomplete', 'email');
+  await expect(page.getByLabel('Senha', {exact: true})).toHaveAttribute('autocomplete', 'new-password');
+  await page.getByLabel('Como podemos chamar você?').fill('Pessoa de demonstração');
+  await page.getByLabel('E-mail', {exact: true}).fill(`e2e-${randomUUID()}@example.invalid`);
+  await page.getByLabel('Senha', {exact: true}).fill('senha-sintetica-de-teste-123');
+  await page.getByRole('checkbox', {name: /Li e aceito os termos/}).check();
+  await page.getByRole('button', {name: 'Criar meu espaço', exact: true}).click();
+  await expect(page.getByRole('heading', {name: 'Seu dia, com intenção.', exact: true})).toBeVisible();
+}
+async function touchTargets(page: Page) {
+  const small = await page.locator('button:visible').evaluateAll(buttons => buttons.flatMap(button => {
+    const rect = button.getBoundingClientRect();
+    return rect.width < 43.9 || rect.height < 43.9 ? [{label: button.getAttribute('aria-label') || button.textContent, width: rect.width, height: rect.height}] : [];
+  }));
+  expect(small).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+}
+
+test.beforeEach(async ({page, context}) => {
+  microphoneCalls.set(page, 0);
+  pageErrors.set(page, []);
+  page.on('pageerror', error => pageErrors.get(page)!.push(error.message));
+  await page.exposeFunction('__reportMicrophoneAttempt', () => microphoneCalls.set(page, microphoneCalls.get(page)! + 1));
+  await context.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (['127.0.0.1', 'localhost'].includes(url.hostname)) return route.continue();
+    return route.abort();
+  });
+  await page.addInitScript(() => {
+    if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => {
+      await (window as unknown as {__reportMicrophoneAttempt: () => Promise<void>}).__reportMicrophoneAttempt();
+      throw new Error('No microphone in organization tests');
+    };
+  });
+});
+test.afterEach(async ({page}) => {
+  expect(microphoneCalls.get(page)).toBe(0);
+  expect(pageErrors.get(page)).toEqual([]);
+});
+
+test('cadastro, atividade e foco exigem escolha explícita e sobrevivem à recarga', async ({page}, testInfo) => {
+  await signup(page);
+  await touchTargets(page);
+  await page.screenshot({path: testInfo.outputPath('meu-dia.png')});
+  await page.getByRole('button', {name: 'Nova atividade', exact: true}).click();
+  const form = page.getByRole('dialog', {name: 'Uma nova atividade', exact: true});
+  await form.getByLabel('O que você quer fazer?').fill('Ler um capítulo');
+  await expect(form.getByLabel('Dedicação total (minutos)')).toHaveAttribute('inputmode', 'numeric');
+  await expect(form.getByLabel('Pausa (minutos)')).toHaveAttribute('inputmode', 'numeric');
+  await form.getByRole('button', {name: 'Adicionar atividade'}).click();
+  await expect(form).toBeHidden();
+  await touchTargets(page);
+  expect((await state(page)).timer.running).toBe(false);
+  await page.getByRole('button', {name: 'Começar a focar', exact: true}).click();
+  const proposal = page.getByRole('dialog', {name: 'Vamos confirmar?', exact: true});
+  await expect(proposal.getByRole('button', {name: 'Cancelar', exact: true})).toBeFocused();
+  expect((await state(page)).timer.running).toBe(false);
+  await proposal.getByRole('button', {name: 'Confirmar alterações'}).click();
+  await expect(proposal).toBeHidden();
+  const started = await state(page);
+  expect(started.timer.running).toBe(true);
+  await page.getByRole('button', {name: 'Minhas ideias', exact: true}).click();
+  await expect(page.getByRole('region', {name: 'Sessão em andamento'})).toBeVisible();
+  await touchTargets(page);
+  await page.reload();
+  expect((await state(page)).timer.ends_at).toBe(started.timer.ends_at);
+  await page.getByRole('button', {name: 'Pausar sessão', exact: true}).click();
+  await expect(page.getByRole('button', {name: 'Continuar sessão', exact: true})).toBeVisible();
+  expect((await state(page)).timer.running).toBe(false);
+  const complete = page.getByRole('button', {name: 'Concluir Ler um capítulo', exact: true});
+  await complete.click();
+  await expect(proposal).toBeVisible();
+  expect((await state(page)).tasks[0].status).toBe('pending');
+  await proposal.getByRole('button', {name: 'Cancelar', exact: true}).click();
+  expect((await state(page)).tasks[0].status).toBe('pending');
+  await complete.click();
+  await proposal.getByRole('button', {name: 'Confirmar alterações'}).click();
+  await expect.poll(async () => (await state(page)).tasks[0].status).toBe('done');
+});
+
+test('proposta da IA só registra após revisar, persiste e não inicia foco', async ({page}) => {
+  await signup(page);
+  await expect(page.getByRole('textbox', {name: 'Mensagem ao assistente'})).toHaveAttribute('enterkeyhint', 'send');
+  await page.getByRole('textbox', {name: 'Mensagem ao assistente'}).fill('[e2e-register] Preparar uma atividade');
+  await page.getByRole('button', {name: 'Enviar mensagem', exact: true}).click();
+  const card = page.getByRole('region', {name: 'Revisar registro da IA'});
+  await expect(card).toBeVisible();
+  expect((await state(page)).tasks).toHaveLength(0);
+  await page.reload();
+  await expect(card).toBeVisible();
+  await card.getByLabel('Nome da atividade 1', {exact: true}).fill('Leitura revisada');
+  await card.getByRole('button', {name: 'Confirmar registro', exact: true}).click();
+  await expect(card).toBeHidden();
+  const result = await state(page);
+  expect(result.tasks).toHaveLength(1);
+  expect(result.tasks[0].title).toBe('Leitura revisada');
+  expect(result.timer.running).toBe(false);
+  await touchTargets(page);
+});
+
+test('diálogo seguro dentro das configurações cancela, restaura foco e só então apaga', async ({page}, testInfo) => {
+  await signup(page);
+  await page.request.post('/api/assistant', {headers, data: {message: 'Olá'}});
+  await page.reload();
+  await page.getByRole('button', {name: 'Configurar minha IA'}).click();
+  const opener = page.getByRole('button', {name: 'Limpar conversas de todas as áreas', exact: true});
+  await opener.click();
+  const confirmation = page.getByRole('alertdialog', {name: 'Apagar histórico do assistente', exact: true});
+  await expect(confirmation.getByRole('button', {name: 'Cancelar', exact: true})).toBeFocused();
+  await page.screenshot({path: testInfo.outputPath('confirmacao.png')});
+  await page.keyboard.press('Shift+Tab');
+  await expect(confirmation.getByRole('button', {name: 'Apagar histórico', exact: true})).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(confirmation.getByRole('button', {name: 'Cancelar', exact: true})).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(confirmation.getByRole('button', {name: 'Apagar histórico', exact: true})).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(confirmation.getByRole('button', {name: 'Cancelar', exact: true})).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(confirmation).toBeHidden();
+  await expect(opener).toBeFocused();
+  expect((await state(page)).assistant_messages.length).toBeGreaterThan(0);
+  await opener.click();
+  await confirmation.getByRole('button', {name: 'Cancelar', exact: true}).click();
+  expect((await state(page)).assistant_messages.length).toBeGreaterThan(0);
+  await opener.click();
+  await confirmation.getByRole('button', {name: 'Apagar histórico', exact: true}).click();
+  await expect(confirmation).toBeHidden();
+  await expect.poll(async () => (await state(page)).assistant_messages.length).toBe(0);
+});
+
+test('sincronização não rola a página e menus conservam contexto próprio', async ({page}) => {
+  await signup(page);
+  for (let index = 0; index < 8; index++) await page.request.post('/api/assistant', {headers, data: {message: 'Olá ' + index}});
+  await page.reload();
+  await expect(page.getByRole('heading', {name: 'IA para o seu dia', exact: true})).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 120));
+  const position = await page.evaluate(() => scrollY);
+  await page.waitForTimeout(9000); // One real polling interval, without a mocked timer.
+  expect(Math.abs(await page.evaluate(() => scrollY) - position)).toBeLessThan(3);
+  await page.getByRole('button', {name: 'Minhas ideias', exact: true}).click();
+  await expect(page.getByRole('heading', {name: 'IA para explorar ideias', exact: true})).toBeVisible();
+  expect(await page.getByRole('region', {name: 'Revisar registro da IA'}).count()).toBe(0);
+});
+
+test('encerrar e apagar conversa preservam dados ao cancelar e não abrem microfone', async ({page}) => {
+  await signup(page);
+  const response = await page.request.post('/api/conversations', {headers, data: {
+    request_id: randomUUID(), participant_a: 'Pessoa A', participant_b: 'Pessoa B',
+    topic: 'Conversa de demonstração', minutes_a: 15, minutes_b: 15,
+  }});
+  expect(response.status()).toBe(200);
+  await page.reload();
+  await page.getByRole('button', {name: 'Conversa a dois', exact: true}).click();
+  await page.getByRole('button', {name: 'Abrir conversa', exact: true}).click();
+  await page.getByRole('button', {name: 'Iniciar conversa sem áudio', exact: true}).click();
+  const opener = page.getByRole('button', {name: 'Encerrar conversa', exact: true});
+  await expect(opener).toBeVisible();
+  await touchTargets(page);
+  await opener.click();
+  const end = page.getByRole('alertdialog', {name: 'Encerrar conversa', exact: true});
+  await expect(end.getByRole('button', {name: 'Cancelar', exact: true})).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+  expect((await state(page)).conversations[0].status).toBe('running');
+  await opener.click();
+  await end.getByRole('button', {name: 'Encerrar conversa', exact: true}).click();
+  await expect(end).toBeHidden();
+  await expect.poll(async () => (await state(page)).conversations[0].status).toBe('ended');
+  await page.getByRole('button', {name: 'Apagar esta conversa', exact: true}).click();
+  const remove = page.getByRole('alertdialog', {name: 'Apagar conversa', exact: true});
+  await remove.getByRole('button', {name: 'Cancelar', exact: true}).click();
+  expect((await state(page)).conversations).toHaveLength(1);
+  await page.getByRole('button', {name: 'Apagar esta conversa', exact: true}).click();
+  await remove.getByRole('button', {name: 'Apagar conversa', exact: true}).click();
+  await expect.poll(async () => (await state(page)).conversations.length).toBe(0);
+});
+
+test('controles continuam acessíveis em tela de 320 pixels', async ({page}) => {
+  await page.setViewportSize({width: 320, height: 720});
+  await signup(page);
+  await touchTargets(page);
+  await page.getByRole('button', {name: 'Nova atividade', exact: true}).click();
+  await touchTargets(page);
+});
+
+test('perder autenticação cancela a confirmação pendente sem apagar histórico', async ({page}) => {
+  await signup(page);
+  await page.request.post('/api/assistant', {headers, data: {message: 'Olá'}});
+  await page.getByRole('button', {name: 'Configurar minha IA'}).click();
+  await page.getByRole('button', {name: 'Limpar conversas de todas as áreas', exact: true}).click();
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await page.route('**/api/state', route => route.fulfill({status: 401, json: {detail: 'Entre na sua conta'}}), {times: 1});
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(page.getByRole('alertdialog')).toBeHidden();
+  await expect(page.getByRole('heading', {name: 'Bom ter você por aqui.', exact: true})).toBeVisible();
+  await expect(page.getByLabel('E-mail', {exact: true})).toHaveAttribute('autocomplete', 'username');
+  await expect(page.getByLabel('Senha', {exact: true})).toHaveAttribute('autocomplete', 'current-password');
+  expect((await state(page)).assistant_messages.length).toBeGreaterThan(0);
+});

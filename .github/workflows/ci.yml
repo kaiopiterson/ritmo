@@ -38,9 +38,10 @@ jobs:
       - run: python -m pytest backend/tests -q
   frontend:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       NEXT_TELEMETRY_DISABLED: '1'
+      API_URL: http://127.0.0.1:8173
     defaults:
       run:
         working-directory: frontend
@@ -56,3 +57,27 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/constraints.txt
+      - run: python -m pip install -r backend/requirements.txt
+        working-directory: .
+      - run: npm ci
+        working-directory: e2e
+      - run: npx playwright install --with-deps chromium
+        working-directory: e2e
+      - run: npm test
+        working-directory: e2e
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: failure()
+        with:
+          name: browser-failure
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 3
+          if-no-files-found: ignore
