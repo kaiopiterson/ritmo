@@ -94,5 +94,5 @@ def transcribe_media(media, mime_type='audio/webm;codecs=opus'):
                 raise RuntimeError('invalid_audio')
             return {'segments': segments, 'duration_seconds': duration, 'engine': 'whisper.cpp/base',
                     'warnings': ['Falantes não identificados. Revise a transcrição; ela pode conter erros.']}
-        except (subprocess.SubprocessError, OSError, ValueError, wave.Error) as exc:
+        except (subprocess.SubprocessError, OSError, ValueError, wave.Error):
             raise RuntimeError('local_transcription_failed') from None

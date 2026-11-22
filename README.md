@@ -1,5 +1,9 @@
 # Ritmo · Assistente Inteligente de Rotinas
 
+## Revisão complementar
+
+Correção dos limites de autenticação/assistente e workflow de validação automática, a partir da análise externa recebida na `develop`. [Decisões, correções e sequência de entregas](docs/analise/resposta-codex.md). A proposta de isolamento de rede está documentada separadamente e não é carregada pelo Compose de produção.
+
 ## Contextos por área e material de apresentação
 
 A IA acompanha o menu aberto e o projeto/rotina selecionados, com históricos separados e propostas adequadas à função. Atualizações e respostas não rolam a página automaticamente. [Menus, contexto e comunicação](docs/contextos-e-comunicacao.md) · [Apresentação editável de 18 slides](docs/divulgacao/ritmo-apresentacao.pptx) · [Fontes para futuras alterações](docs/divulgacao/README.md) · [Estado atual e limites](docs/estado-atual.md).
@@ -203,7 +207,7 @@ O controle **Usar como app**, no canto inferior direito, está disponível tamb�
 ```text
 Navegador/PWA → 127.0.0.1:3210 → Next.js web:3000
                                     ↓ /api/* (mesma origem)
-                                 FastAPI api:8000 → OpenAI (opcional)
+                                 FastAPI api:8000 → Groq (assistente de organização)
                                     ↓ rede privada interna
                                  PostgreSQL db:5432
 ```
@@ -215,7 +219,7 @@ Navegador/PWA → 127.0.0.1:3210 → Next.js web:3000
 - Aplicação e API executam como usuários não root. Nenhum socket Docker é montado.
 - Sem montagens de projetos, volumes ou redes de outros serviços.
 - Backend serializa operações por usuário com bloqueio de linha PostgreSQL, revisão da agenda e versão do timer.
-- Banco inicial criado com `SQLModel.metadata.create_all`. Antes de evoluir tabelas em produção, adicionar migrações Alembic versionadas e backup. `create_all` não migra bancos existentes.
+- Migrações aditivas versionadas em `backend/app/migrations.py`, atualmente schema 10, com backup e ensaio em cópia PostgreSQL antes de mudanças de dados. `create_all` sozinho não migra bancos existentes; Alembic continua como evolução possível.
 
 O diretório contém frontend, backend, testes, Compose, scripts e documentação. `.env` e backups são privados e ignorados. `.env.example` contém apenas marcadores.
 
@@ -241,7 +245,7 @@ Backup do banco exclusivo deste projeto:
 
 O arquivo `.dump` contém dados pessoais e deve ter cópia segura fora do disco do servidor, com controle de acesso. O script não imprime senhas. Valide a restauração em um banco descartável isolado antes de confiar no backup; restauração sobre um banco usado precisa de aprovação e plano de recuperação.
 
-Sessões expiram em 7 dias e são revogadas no logout. Limitação de autenticação: 20 tentativas por IP em 10 minutos, memória por processo; atrás de proxy, os visitantes compartilham o IP do proxy. Assistente: 60 chamadas por IP em 10 minutos. Não aumentar workers sem substituir essa limitação por armazenamento compartilhado. Não há MFA, recuperação por e-mail ou gestão administrativa de contas neste MVP.
+Sessões expiram em 7 dias e são revogadas no logout. Login: dez tentativas por e-mail normalizado em dez minutos, além do teto global deliberado de 300. Cadastro: teto separado de 60. Assistente local/OpenAI: 60 por conta; checagem de conexão: 12 por conta. A Groq conserva também seu ledger de quotas globais/individuais. Não há confiança em IP encaminhado. Contadores ficam na memória de um único processo e são limpos ao reiniciar; o Dockerfile fixa `--workers 1`. Não aumentar processos ou réplicas sem compartilhar os limitadores e controles do STT. Não há MFA, recuperação por e-mail ou gestão administrativa de contas neste MVP.
 
 ## Testes e desenvolvimento
 
@@ -262,6 +266,8 @@ python -m venv .venv
 ```
 
 Frontend: Node.js 22 e npm, `npm ci`, `npm run typecheck` e `npm run build` na pasta frontend. O lockfile fixa dependências. A geração dos ícones é feita no build por `scripts/icons.mjs`. Para executar fora do Docker, configure `API_URL` na execução/build do Next e `DATABASE_URL` no backend; mantenha o Compose como caminho principal.
+
+Para executar o lint de correção: instale `backend/requirements-dev.txt` no ambiente de desenvolvimento e execute `python -m ruff check backend/app`. O CI executa esse comando, toda a suíte pytest, TypeScript e build em PRs/pushes de `main` e `develop`, sem segredos ou deploy automático. Testes de navegador existentes seguem no QA isolado; sua integração ao CI é o próximo incremento.
 
 ## Próximos incrementos
 

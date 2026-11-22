@@ -1,5 +1,15 @@
 # Validação do MVP — 16/11/2026
 
+## Revisão externa e throttle por conta — 22/11/2026
+
+Análise/patch originais do commit `089739f` preservados na `develop`; patch aplicado com `git apply`. Login usa hash do e-mail normalizado, tetos globais de login/cadastro separados e limitação do assistente/checagem por conta. Sem confiar em cabeçalhos de IP. O teto global de login precede a criação de chaves de e-mail. API declara um worker; cookie seguro já estava ativo em produção. Limpeza de lint restrita ao código de produção, sem refatoração geral.
+
+**235 testes aprovados** no Windows (55.56s) e Linux (60.17s). Casos adicionais: contas diferentes atrás do mesmo proxy, normalização, cabeçalhos falsos, cadastro separado de falhas de login, teto global sem alocar novos baldes, assistente/checagem por conta, expiração e concorrência. Ruff `F` aprovado em `backend/app`; build da API aprovado. Nenhuma migração ou envio de conteúdo real à IA. Evidências locais privadas: `test-results/revisao-externa-windows.log`, `revisao-externa-linux.log` e `revisao-externa-build-api.log`.
+
+CI adicionado para pytest, Ruff, TypeScript e build do Next. A execução remota é conferida no PR, separadamente destes resultados locais. Proposta alternativa de redes validada com `docker compose ... config --quiet`, sem aplicar ao servidor; retirar a única rede com saída quebraria a Groq. [Resposta completa e próximos incrementos](docs/analise/resposta-codex.md).
+
+QA com PostgreSQL temporário e requisições através do proxy real Next.js aprovado: décima primeira tentativa da conta normalizada retorna 429, cabeçalho de IP falso não contorna, outra conta entra com 200 e cadastro continua disponível. Somente contas sintéticas; nenhuma chamada à IA ou microfone. Script reproduzível: `scripts/testar-throttle-proxy.mjs`; evidências privadas em `test-results/throttle-proxy.json` e `.log`.
+
 ## Contextos por menu, rolagem e apresentação — 22/11/2026
 
 **228 testes aprovados** no Windows (57.24s) e Linux (48.56s). Build/TypeScript aprovados. QA de navegador passou sem rolagem automática na carga, sincronização ou resposta; botão explícito move somente o chat. Troca de menu durante resposta não mistura históricos. Dois acessos reais à Groq, somente com dados sintéticos, validaram exploração de ideias sem cadastro e proposta confirmada vinculada ao projeto selecionado. Cobertos ainda rotina, progresso, categorias, áreas inválidas, propriedade e conversa a dois bloqueada antes de chamar o fornecedor. Evidências privadas: `test-results/contextos-rolagem.json` e `.log`.

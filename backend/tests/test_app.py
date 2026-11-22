@@ -216,6 +216,14 @@ def test_edit_validates_refs_and_does_not_apply_early(client):
 
 
 def test_throttle(client):
-    for _ in range(20):
+    for _ in range(10):
         assert client.post('/auth/login', json={'accept_terms_version': 1, 'email': 'x@example.com', 'password': '0123456789'}).status_code == 401
     assert client.post('/auth/login', json={'accept_terms_version': 1, 'email': 'x@example.com', 'password': '0123456789'}).status_code == 429
+
+
+def test_throttle_is_per_account_not_shared_by_all_clients(client):
+    # All requests share one proxy address in production; one account's failures must not block another.
+    for _ in range(10):
+        client.post('/auth/login', json={'accept_terms_version': 1, 'email': 'alvo@example.com', 'password': '0123456789'})
+    assert client.post('/auth/login', json={'accept_terms_version': 1, 'email': 'alvo@example.com', 'password': '0123456789'}).status_code == 429
+    assert client.post('/auth/login', json={'accept_terms_version': 1, 'email': 'outra@example.com', 'password': '0123456789'}).status_code == 401

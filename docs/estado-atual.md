@@ -2,6 +2,8 @@
 
 Referência: 22/11/2026. Acesso: https://ritmo.cortexlab.software. Repositório: https://github.com/kaiopiterson/ritmo.
 
+Revisão complementar: limitação de login por e-mail normalizado e assistente por conta, tetos globais deliberados para proteção, um worker explícito e CI de correção/build. 235 testes Windows/Linux aprovados. Sem nova migração; proposta de isolamento de rede separada e não aplicada. [Escopo, divergências da análise e backlog](analise/resposta-codex.md).
+
 ## Funcionalidades entregues
 
 - Contas autenticadas, separação de dados, categorias, rotinas, atividades, planejamento e lembretes na experiência web/PWA.
