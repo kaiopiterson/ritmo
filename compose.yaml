@@ -1,0 +1,92 @@
+name: assistente-rotinas
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: rotinas
+      POSTGRES_DB: rotinas
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configure .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [private]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U rotinas -d rotinas]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+  api:
+    build: ./backend
+    env_file:
+      - path: .env.groq
+        required: false
+      - path: .env.audio
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://rotinas:${POSTGRES_PASSWORD}@db:5432/rotinas
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3210}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
+      AI_PROVIDER: ${AI_PROVIDER:-local}
+      AI_GLOBAL_RPM: ${AI_GLOBAL_RPM:-20}
+      AI_GLOBAL_RPD: ${AI_GLOBAL_RPD:-800}
+      AI_USER_RPM: ${AI_USER_RPM:-5}
+      AI_USER_RPD: ${AI_USER_RPD:-50}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
+      AI_ENCRYPTION_KEY: ${AI_ENCRYPTION_KEY:-}
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [private, edge]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+  web:
+    build: ./frontend
+    environment:
+      API_URL: http://api:8000
+      HOSTNAME: 0.0.0.0
+    ports:
+      - "127.0.0.1:${APP_PORT:-3210}:3000"
+    depends_on:
+      api: {condition: service_healthy}
+    networks: [edge]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+  tunnel:
+    image: cloudflare/cloudflared:2026.11.0
+    profiles: [external]
+    command: [--no-autoupdate, --config, /etc/cloudflared/config.yml, tunnel, run]
+    volumes:
+      - type: bind
+        source: ./infra/cloudflared.yml
+        target: /etc/cloudflared/config.yml
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${CLOUDFLARED_CREDENTIALS_FILE:-./.tunnel-not-configured.json}
+        target: /etc/cloudflared/credentials.json
+        read_only: true
+        bind: {create_host_path: false}
+    depends_on:
+      web: {condition: service_healthy}
+    networks: [edge]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+networks:
+  private: {internal: true}
+  edge: {}
+volumes:
+  postgres_data: {}
+

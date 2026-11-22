@@ -1,0 +1,6 @@
+tunnel: 3b7937a9-5e81-4dd8-a04d-79bd3060e097
+credentials-file: /etc/cloudflared/credentials.json
+ingress:
+  - hostname: ritmo.cortexlab.software
+    service: http://web:3000
+  - service: http_status:404

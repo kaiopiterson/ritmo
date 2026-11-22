@@ -1,0 +1,59 @@
+# Isolated synthetic-audio QA. Never attach production volumes or tunnel.
+services:
+  db:
+    image: postgres:17-alpine
+    labels: {ritmo.test: audio}
+    environment:
+      POSTGRES_USER: rotinas
+      POSTGRES_DB: ritmo_audio_qa
+      POSTGRES_HOST_AUTH_METHOD: trust
+    tmpfs: [/var/lib/postgresql/data]
+    networks: [qa]
+    mem_limit: 512m
+    cpus: 1
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U rotinas -d ritmo_audio_qa]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  api:
+    image: assistente-rotinas-api
+    labels: {ritmo.test: audio}
+    environment:
+      DATABASE_URL: postgresql+psycopg://rotinas@db:5432/ritmo_audio_qa
+      APP_ORIGIN: http://127.0.0.1:${RITMO_QA_PORT:?}
+      COOKIE_SECURE: 'false'
+      ALLOW_REGISTRATION: 'true'
+      AI_PROVIDER: local
+      AUDIO_CAPTURE_ENABLED: 'true'
+      AUDIO_MAINTENANCE_ENABLED: 'true'
+      AUDIO_BACKUP_POLICY: exclude_payloads
+      AUDIO_STORAGE_KEY: ${RITMO_QA_AUDIO_KEY:?}
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [qa]
+    mem_limit: 1024m
+    cpus: 2
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  web:
+    image: assistente-rotinas-web
+    labels: {ritmo.test: audio}
+    environment: {API_URL: 'http://api:8000', HOSTNAME: 0.0.0.0}
+    ports: ['127.0.0.1:${RITMO_QA_PORT:?}:3000']
+    depends_on:
+      api: {condition: service_healthy}
+    networks: [qa, qa-edge]
+    mem_limit: 512m
+    cpus: 1
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+networks:
+  qa: {internal: true}
+  qa-edge: {}

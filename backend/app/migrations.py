@@ -1,0 +1,64 @@
+"""Numbered, additive migrations. Existing tables/columns are never recreated."""
+import time
+from sqlalchemy import insert, select, text
+from sqlmodel import SQLModel
+from .models import Project, TaskProject, FocusProject, SchemaMigration, Idea, Milestone, ProjectEntry
+from .models import Conversation, ConversationTurn
+from .models import ConversationAccess, ConversationAccessEvent
+from .models import ConversationAudioConsent, ConversationAudioEvent
+from .models import ConversationRecording, ConversationAudioBlock, ConversationAudioGap, AudioStorageQuota
+from .models import ConversationTranscript, ConversationTranscriptReview, AccountTerms
+
+
+def migrate(engine):
+    additions = [Project.__table__, TaskProject.__table__, FocusProject.__table__]
+    growth = [Idea.__table__, Milestone.__table__, ProjectEntry.__table__]
+    conversations = [Conversation.__table__, ConversationTurn.__table__]
+    access = [ConversationAccess.__table__, ConversationAccessEvent.__table__]
+    audio = [ConversationAudioConsent.__table__, ConversationAudioEvent.__table__]
+    storage = [ConversationRecording.__table__, ConversationAudioBlock.__table__, ConversationAudioGap.__table__, AudioStorageQuota.__table__]
+    transcripts = [ConversationTranscript.__table__, ConversationTranscriptReview.__table__]
+    controlled = {table.name for table in additions + growth + conversations + access + audio + storage + transcripts + [AccountTerms.__table__]} | {SchemaMigration.__tablename__}
+    with engine.begin() as connection:
+        if engine.dialect.name == 'postgresql':
+            connection.execute(text('SELECT pg_advisory_xact_lock(734821907)'))
+        # Bootstrap the legacy schema only where absent, preserving deployed data.
+        SQLModel.metadata.create_all(connection, tables=[table for table in SQLModel.metadata.sorted_tables if table.name not in controlled])
+        SchemaMigration.__table__.create(connection, checkfirst=True)
+        if connection.execute(select(SchemaMigration.version).where(SchemaMigration.version == 1)).first() is None:
+            for table in additions:
+                table.create(connection, checkfirst=True)
+            connection.execute(insert(SchemaMigration).values(version=1, applied_at=time.time()))
+        if connection.execute(select(SchemaMigration.version).where(SchemaMigration.version == 2)).first() is None:
+            for table in growth:
+                table.create(connection, checkfirst=True)
+            connection.execute(insert(SchemaMigration).values(version=2, applied_at=time.time()))
+        if connection.execute(select(SchemaMigration.version).where(SchemaMigration.version == 3)).first() is None:
+            for table in conversations:
+                table.create(connection, checkfirst=True)
+            connection.execute(insert(SchemaMigration).values(version=3, applied_at=time.time()))
+        if connection.execute(select(SchemaMigration.version).where(SchemaMigration.version == 4)).first() is None:
+            for table in access:
+                table.create(connection, checkfirst=True)
+            connection.execute(insert(SchemaMigration).values(version=4, applied_at=time.time()))
+        if connection.execute(select(SchemaMigration.version).where(SchemaMigration.version == 5)).first() is None:
+            for table in audio:
+                table.create(connection, checkfirst=True)
+            connection.execute(insert(SchemaMigration).values(version=5, applied_at=time.time()))
+        if connection.execute(select(SchemaMigration.version).where(SchemaMigration.version == 6)).first() is None:
+            for table in storage:
+                table.create(connection, checkfirst=True)
+            if connection.execute(select(AudioStorageQuota.id).where(AudioStorageQuota.id == 1)).first() is None:
+                connection.execute(insert(AudioStorageQuota).values(id=1, stored_bytes=0))
+            connection.execute(insert(SchemaMigration).values(version=6, applied_at=time.time()))
+        if connection.execute(select(SchemaMigration.version).where(SchemaMigration.version == 7)).first() is None:
+            for table in transcripts:
+                table.create(connection, checkfirst=True)
+            connection.execute(insert(SchemaMigration).values(version=7, applied_at=time.time()))
+        if connection.execute(select(SchemaMigration.version).where(SchemaMigration.version == 8)).first() is None:
+            AccountTerms.__table__.create(connection, checkfirst=True)
+            connection.execute(insert(SchemaMigration).values(version=8, applied_at=time.time()))
+        # Privacy-preserving dumps omit audio payloads, metadata and its quota.
+        # A restored ledger still needs an empty quota row to start fresh.
+        if connection.execute(select(AudioStorageQuota.id).where(AudioStorageQuota.id == 1)).first() is None:
+            connection.execute(insert(AudioStorageQuota).values(id=1, stored_bytes=0))
