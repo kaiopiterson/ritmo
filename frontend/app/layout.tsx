@@ -11,5 +11,5 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#244e3e' };
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="pt-BR"><body><ConfirmationProvider>{children}<PwaInstall /></ConfirmationProvider></body></html>;
+  return <html lang="pt-BR"><body><ConfirmationProvider><PwaInstall>{children}</PwaInstall></ConfirmationProvider></body></html>;
 }

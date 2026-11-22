@@ -208,7 +208,7 @@ Para alterar a exposição em outra instalação, revise os pontos abaixo antes 
 
 O Android oferece “Instalar app” em navegadores compatíveis. No iOS, use Compartilhar → Adicionar à Tela de Início. Offline mostra apenas a tela de reconexão; edição offline e sincronização de fila não fazem parte desta versão.
 
-O controle **Usar como app**, no canto inferior direito, está disponível também antes do login e no layout móvel. Ao receber o evento real `beforeinstallprompt`, ele oferece **Instalar Ritmo**. Sem autorização do navegador, mostra instruções de instalação ou atalho; não simula uma instalação. A disponibilidade no Android depende do navegador e de eventuais instalações já existentes no aparelho. O manifesto web não define o SDK do pacote Android gerado pelo navegador.
+O controle **Usar Ritmo como aplicativo** fica na tela de acesso, na lateral do desktop e no **Menu** do celular, sem cobrir atividades. Ao receber o evento real `beforeinstallprompt`, ele oferece **Instalar Ritmo**. Sem autorização do navegador, mostra instruções de instalação ou atalho; não simula uma instalação. A disponibilidade no Android depende do navegador e de eventuais instalações já existentes no aparelho. O manifesto web não define o SDK do pacote Android gerado pelo navegador.
 
 ## Arquitetura e isolamento
 

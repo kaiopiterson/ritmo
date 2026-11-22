@@ -1,3 +1,4 @@
+import {navigate} from './test-navigation.mjs';
 import {createRequire} from 'node:module';import {randomBytes} from 'node:crypto';import {mkdirSync,writeFileSync} from 'node:fs';
 const require=createRequire(import.meta.url);const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
@@ -16,7 +17,7 @@ try{
   const conversation=await(await owner.request.post(root+'/api/conversations',{headers,data:{request_id:crypto.randomUUID(),participant_a:'Pessoa A QA',participant_b:'Pessoa B QA',topic:'Sessão compartilhada de QA'}})).json();
   await owner.request.post(root+'/api/conversations',{headers,data:{request_id:crypto.randomUUID(),participant_a:'A',participant_b:'B',topic:'OWNER-PRIVATE-OTHER-SESSION'}});
   ownerPage=await owner.newPage();ownerPage.on('pageerror',e=>errors.push(e.message));
-  await ownerPage.goto(root);await ownerPage.getByRole('button',{name:'Conversa a dois',exact:true}).click();
+  await ownerPage.goto(root);await navigate(ownerPage, 'Conversa a dois');
   await ownerPage.locator('.conversation-card').filter({has:ownerPage.getByRole('heading',{name:'Sessão compartilhada de QA',exact:true})}).getByRole('button',{name:'Abrir conversa',exact:true}).click();
   let sharing=await openSharing(ownerPage);await sharing.getByRole('button',{name:'Convidar outra conta',exact:true}).click();
   await ownerPage.getByLabel('Qual participante é você?',{exact:true}).selectOption('0');await ownerPage.getByRole('dialog').getByRole('checkbox').nth(0).check();await ownerPage.getByRole('button',{name:'Gerar convite',exact:true}).click();

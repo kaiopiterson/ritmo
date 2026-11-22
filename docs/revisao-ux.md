@@ -32,12 +32,19 @@ Build/TypeScript e inspeção visual de Meu dia, próxima atividade e confirmaç
 
 Critérios: tarefa identificável antes de iniciar; um caminho principal na conta vazia; nenhuma escrita ao escolher; acesso livre à agenda; erro de sincronização recuperável; atividade, sessão e dados preservados. Os 235 testes de backend seguem no CI separado. Não houve mudança de schema, permissão, túnel ou serviço de IA.
 
+## Navegação móvel e instalação
+
+O celular passa a ter um botão **Menu** no cabeçalho, com as sete áreas nomeadas, uma explicação curta de cada espaço e indicação da área atual. A barra lateral de ícones deixa de ocupar a largura da atividade. Instalação, lembretes e saída da conta ficam nesse menu; no desktop permanecem na lateral. Trocar de área por clique leva ao título correspondente; sincronização continua sem deslocar a página.
+
+**Usar Ritmo como aplicativo** também está disponível na tela de acesso. Sai o botão flutuante que podia cobrir o conteúdo. O diálogo de instalação mantém as instruções e só oferece o prompt quando o navegador realmente disponibiliza `beforeinstallprompt`. Abrir a ajuda não solicita instalação. Os diálogos mantêm foco, Tab/Shift+Tab, Escape e retorno ao controle de origem; o menu fecha ao mudar para a largura de desktop.
+
+Build local e imagem Docker aprovados. São agora 26 casos de navegador (13 cenários em Android emulado e desktop), incluindo acesso a todas as áreas, saída, foco, redimensionamento e instalação simulada sem acionar o instalador real. Imagens inspecionadas; validação física com TalkBack ainda necessária. Sem alteração de banco, timer, captura, permissões ou fornecedor de IA.
+
 ## Próxima rodada de UX
 
 1. Validar com pessoas usando o app: localizar a primeira ação, começar/cancelar, voltar após interrupção e distinguir ideia, atividade, rotina e projeto. Observar dúvidas antes de propor novos recursos.
-2. Revisar a navegação móvel: a barra de ícones ainda exige familiaridade. Comparar rótulos permanentes e menu de navegação sem adicionar mais escolhas ao dia.
-3. Revisar a oferta de instalação para que não cubra controles nem concorra com a tarefa. Preservar o acesso à instalação sem simular um prompt liberado pelo navegador.
-4. Melhorar o percurso de criar/vincular uma atividade dentro de projeto. Isso exige tratar salvamento e vínculo sem perdas ou duplicatas; não foi disfarçado como simples alteração de texto.
-5. Revisar contraste e tamanho dos textos secundários em dispositivo físico, com TalkBack e teclado. Os testes de emulação não equivalem a certificação de acessibilidade.
+2. Observar o uso do menu nomeado e da ajuda de instalação em celular físico, especialmente a descoberta das áreas e o retorno à atividade.
+3. Melhorar o percurso de criar/vincular uma atividade dentro de projeto. Isso exige tratar salvamento e vínculo sem perdas ou duplicatas; não foi disfarçado como simples alteração de texto.
+4. Revisar contraste e tamanho dos textos secundários em dispositivo físico, com TalkBack e teclado. Os testes de emulação não equivalem a certificação de acessibilidade.
 
 O roteiro sugerido é pedir “quero começar algo que venho adiando”, “mudei de ideia” e “voltei depois de alguns dias”, observando se a pessoa entende o que acontecerá no próximo clique. Não houve contato com participantes nem publicação de campanhas nesta entrega.

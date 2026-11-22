@@ -1,3 +1,4 @@
+import {navigate} from './test-navigation.mjs';
 import {createRequire} from 'node:module';
 import {randomBytes} from 'node:crypto';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -12,7 +13,7 @@ try{
   const signup=await context.request.post(root+'/api/auth/register',{headers,data:{email:`qa-growth-${Date.now()}@example.invalid`,name:'QA Ideias',password:randomBytes(24).toString('hex')}});
   if(signup.status()!==200)throw new Error('QA signup failed');
   page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(root);await page.getByRole('button',{name:'Minhas ideias',exact:true}).click();
+  await page.goto(root);await navigate(page, 'Minhas ideias');
   await page.getByRole('button',{name:'Guardar ideia',exact:true}).click();
   await page.getByLabel('Nome da ideia',{exact:true}).fill('Ideia de livro de QA');
   await page.getByLabel('Anotações (opcional)',{exact:true}).fill('IDEA-PRIVATE-NOTE');

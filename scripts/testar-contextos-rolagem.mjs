@@ -1,3 +1,4 @@
+import {navigate} from './test-navigation.mjs';
 import {createRequire} from 'node:module';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {randomUUID,randomBytes} from 'node:crypto';
@@ -9,7 +10,7 @@ const browser=await chromium.launch({headless:true,executablePath:'C:/Program Fi
 const headers={Origin:root,'X-Ritmo-Client':'web'},email=`qa-context-${randomUUID()}@example.invalid`;let page;const errors=[],bodies=[];let release,networkReply;
 async function json(r){if(r.status()!==200)throw new Error('HTTP '+r.status()+': '+(await r.text()).slice(0,250));return r.json();}
 const state=()=>ctx.request.get(root+'/api/state').then(json);
-async function view(name){await page.getByRole('button',{name,exact:true}).click();}
+async function view(name){await navigate(page,name);}
 try{
  await ctx.addInitScript(()=>{window.__mic=0;window.__automaticScrolls=0;const original=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(...args){window.__automaticScrolls++;return original.apply(this,args);};if(navigator.mediaDevices)navigator.mediaDevices.getUserMedia=async()=>{window.__mic++;throw new Error('No microphone in menu test');};});
  await json(await ctx.request.post(root+'/api/auth/register',{headers,data:{email,password:randomBytes(24).toString('hex'),name:'Demonstração',accept_terms_version:1}}));

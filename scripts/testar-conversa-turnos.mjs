@@ -1,3 +1,4 @@
+import {navigate} from './test-navigation.mjs';
 import {createRequire} from 'node:module';
 import {randomBytes} from 'node:crypto';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -21,7 +22,7 @@ try{
     Object.defineProperty(navigator,'wakeLock',{value:{request:async()=>{window.__wake++;return{release:async()=>{},addEventListener:()=>{}};}}});
   });
   async function noCapture(){const counters=await page.evaluate(()=>({mic:window.__mic,recorder:window.__recorder,speech:window.__speech}));if(Object.values(counters).some(Boolean))throw new Error('Unexpected capture: '+JSON.stringify(counters));}
-  await page.goto(root);await page.getByRole('button',{name:'Conversa a dois',exact:true}).click();
+  await page.goto(root);await navigate(page, 'Conversa a dois');
   if(await page.locator('.assistant-card').count()||await page.getByRole('button',{name:'Usar microfone',exact:true}).count())throw new Error('Assistant or microphone remains in conversation module');
   await page.getByRole('button',{name:'Preparar conversa',exact:true}).click();
   if(await page.getByLabel('Minutos da primeira pessoa',{exact:true}).inputValue()!=='15'||await page.getByLabel('Minutos da segunda pessoa',{exact:true}).inputValue()!=='15')throw new Error('Initial turns are not 15/15');
@@ -40,7 +41,7 @@ try{
   await page.getByText('Tela acordada enquanto o aplicativo estiver visível.',{exact:true}).waitFor();
   if(await page.evaluate(()=>window.__wake)<1)throw new Error('Wake lock not requested');
   await page.screenshot({path:'test-results/conversa-turno-mobile.png',fullPage:true});
-  await page.getByRole('button',{name:'Meu dia',exact:true}).click();await bar.waitFor();
+  await navigate(page, 'Meu dia');await bar.waitFor();
   const box=await bar.boundingBox();if(!box||box.y<0||box.y+box.height>844||box.x<0||box.x+box.width>390)throw new Error('Conversation bar outside viewport');
   await page.getByRole('button',{name:'Iniciar Atividade comum de QA',exact:true}).click();
   await page.getByRole('alert').filter({hasText:'Encerre a conversa a dois'}).waitFor();
@@ -55,7 +56,7 @@ try{
   await page.getByRole('button',{name:'Encerrar este turno',exact:true}).click();
   await page.getByRole('button',{name:'Passar a vez para Ana QA',exact:true}).waitFor();
   state=await(await context.request.get(root+'/api/state')).json();if(state.conversations[0].status!=='awaiting_switch'||state.conversations[0].turn_number!==1)throw new Error('Turn automatically advanced');
-  await noCapture();await page.reload();await page.getByRole('button',{name:'Conversa a dois',exact:true}).click();
+  await noCapture();await page.reload();await navigate(page, 'Conversa a dois');
   await page.getByRole('button',{name:'Passar a vez para Ana QA',exact:true}).waitFor();
   await page.getByRole('button',{name:'Passar a vez para Ana QA',exact:true}).click();
   await page.locator('.conversation-stage').getByRole('heading',{name:'Ana QA',exact:true}).waitFor();
@@ -64,11 +65,11 @@ try{
   await page.getByRole('button',{name:'Encerrar conversa',exact:true}).click();await page.getByRole('alertdialog').getByRole('button',{name:'Encerrar conversa',exact:true}).click();await page.getByText('Conversa encerrada.',{exact:true}).waitFor();
   await page.screenshot({path:'test-results/conversa-encerrada-mobile.png',fullPage:true});
   await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:'test-results/conversa-desktop.png',fullPage:true});await page.setViewportSize({width:390,height:844});
-  await noCapture();await page.getByRole('button',{name:'Meu dia',exact:true}).click();await page.getByRole('button',{name:'Iniciar Atividade comum de QA',exact:true}).click();await page.getByRole('button',{name:'Confirmar alterações',exact:true}).click();
+  await noCapture();await navigate(page, 'Meu dia');await page.getByRole('button',{name:'Iniciar Atividade comum de QA',exact:true}).click();await page.getByRole('button',{name:'Confirmar alterações',exact:true}).click();
   const focus=page.getByRole('region',{name:'Sessão em andamento'});await focus.waitFor();await focus.getByRole('checkbox',{name:'Tentar manter a tela acordada'}).check();await page.getByText('Tela acordada enquanto o aplicativo estiver visível.',{exact:true}).waitFor();
   await focus.getByRole('button',{name:'Encerrar sessão e salvar tempo',exact:true}).click();await focus.waitFor({state:'detached'});await noCapture();
   state=await(await context.request.get(root+'/api/state')).json();if(state.logs.length!==1||state.conversations[0].status!=='ended')throw new Error('Ordinary focus regression failed');
-  await page.getByRole('button',{name:'Conversa a dois',exact:true}).click();await page.getByRole('button',{name:'Abrir conversa',exact:true}).click();const deletion=page.waitForResponse(r=>r.request().method()==='DELETE'&&r.url()===root+'/api/conversations/'+identifier);await page.getByRole('button',{name:'Apagar esta conversa',exact:true}).click();await page.getByRole('alertdialog').getByRole('button',{name:'Apagar conversa',exact:true}).click();if((await deletion).status()!==200)throw new Error('Conversation deletion was rejected');await page.getByRole('heading',{name:'Uma pessoa fala. A outra escuta.',exact:true}).waitFor();
+  await navigate(page, 'Conversa a dois');await page.getByRole('button',{name:'Abrir conversa',exact:true}).click();const deletion=page.waitForResponse(r=>r.request().method()==='DELETE'&&r.url()===root+'/api/conversations/'+identifier);await page.getByRole('button',{name:'Apagar esta conversa',exact:true}).click();await page.getByRole('alertdialog').getByRole('button',{name:'Apagar conversa',exact:true}).click();if((await deletion).status()!==200)throw new Error('Conversation deletion was rejected');await page.getByRole('heading',{name:'Uma pessoa fala. A outra escuta.',exact:true}).waitFor();
   state=await(await context.request.get(root+'/api/state')).json();if(state.conversations.length||state.tasks[0].id!==task.id||state.logs.length!==1)throw new Error('Conversation deletion affected ordinary tasks');
   if(errors.length)throw new Error(errors.join(';'));
   writeFileSync('test-results/conversa-turnos.json',JSON.stringify({initial15Minutes:true,explicitStart:true,customTurns:true,pauseResume:true,persistentAcrossReload:true,explicitSwitch:true,noFocusContamination:true,privateFromAI:true,noMicrophone:true,noExternalAIRequests:true,wakeLockSimulated:true,focusRegression:true,deleteOnlyConversation:true,errors},null,2));

@@ -1,3 +1,4 @@
+import {navigate} from './test-navigation.mjs';
 import {createRequire} from 'node:module';import {readFileSync} from 'node:fs';import {execFileSync} from 'node:child_process';import {randomUUID,randomBytes} from 'node:crypto';
 const require=createRequire(import.meta.url);const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const meta=JSON.parse(readFileSync('test-results/audio-qa.json','utf8'));if(!meta.project.startsWith('ritmo-audio-qa-'))throw new Error('QA only');const root=meta.url,headers={Origin:root,'X-Ritmo-Client':'web'};
@@ -10,7 +11,7 @@ const token=(await json(await a.request.post(root+`/api/conversations/${id}/invi
 for(const ctx of [a,b])await json(await ctx.request.post(root+`/api/conversations/${id}/audio-consent`,{headers,data:{expected_access_version:2,expected_consent_version:0,policy_version:2,allow_recording:true,allow_transcription:true,confirm_policy:true}}));
 await json(await a.request.post(root+`/api/conversations/${id}/control`,{headers,data:{action:'start',expected_version:2}}));
 const rid=randomUUID();await json(await a.request.post(root+`/api/conversations/${id}/recordings`,{headers,data:{recording_id:rid,writer_token:randomBytes(32).toString('base64url'),mime_type:'audio/webm;codecs=opus'}}));
-const page=await a.newPage();await page.goto(root);await page.getByRole('button',{name:'Conversa a dois',exact:true}).click();
+const page=await a.newPage();await page.goto(root);await navigate(page, 'Conversa a dois');
 const before=await json(await a.request.get(root+'/api/state'));
 execFileSync('docker',['compose','--env-file','test-results/audio-qa.env','-f','compose.audio-qa.yaml','exec','-T','db','psql','-U','rotinas','-d','ritmo_audio_qa','-c',`UPDATE conversationrecording SET last_seen_at=last_seen_at-90 WHERE id='${rid}'`],{stdio:'ignore',windowsHide:true});
 const snapshot=await json(await a.request.get(root+'/api/state'));const item=snapshot.conversations.find(row=>row.id===id);
