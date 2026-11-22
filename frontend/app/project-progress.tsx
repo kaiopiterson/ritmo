@@ -1,4 +1,5 @@
 'use client';
+import {useConfirmation} from './confirmation';
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Circle, Edit3, Plus, RotateCcw, X } from 'lucide-react';
 
@@ -11,6 +12,7 @@ const kinds: Record<string,string> = { action: 'Ação registrada', decision: 'D
 export default function ProjectProgress({ project, busy, request, perform, refresh }: {
   project: ProgressProject; busy: boolean; request: Request; perform: (fn:()=>Promise<void>)=>Promise<void>; refresh: ()=>Promise<void>;
 }) {
+  const {confirm:confirmAction}=useConfirmation();
   const [dialog,setDialog]=useState<{kind:'milestone'|'entry';item?:Milestone;version:number;requestId:string}|null>(null);
   const [error,setError]=useState('');
   const [older,setOlder]=useState<ProjectEntry[]>([]);
@@ -20,12 +22,12 @@ export default function ProjectProgress({ project, busy, request, perform, refre
   function open(kind:'milestone'|'entry',item?:Milestone){setError('');setDialog({kind,item,version:project.version,requestId:crypto.randomUUID()});}
   async function mutate(fn:()=>Promise<void>){setError('');await perform(async()=>{try{await fn();}catch(e){setError((e as Error).message);throw e;}});}
   async function change(item:Milestone,values:Record<string,unknown>){await mutate(async()=>{await request('/milestones/'+item.id,{...values,expected_version:item.version,expected_project_version:project.version},'PUT');await refresh();});}
-  function archive(item:Milestone){
+  async function archive(item:Milestone){
     const removing=!item.archived;
     const total=project.milestones_total+(removing?-1:1);
     const done=project.milestones_done+(item.done?(removing?-1:1):0);
     const calculation=total ? `${done}/${total} marcos (${Math.round(done/total*100)}%)` : 'Entregas ainda não definidas';
-    if(window.confirm(`${removing?'Retirar':'Restaurar'} “${item.title}” ${removing?'do':'no'} cálculo? O resultado será: ${calculation}. O histórico será preservado.`)) void change(item,{archived:removing});
+    if(await confirmAction({title:removing?'Retirar marco do cálculo':'Restaurar marco no cálculo',description:`${removing?'Retirar':'Restaurar'} “${item.title}” ${removing?'do':'no'} cálculo? O resultado será: ${calculation}. O histórico será preservado.`,confirmLabel:removing?'Retirar marco do cálculo':'Restaurar marco no cálculo'})) void change(item,{archived:removing});
   }
   const entries=[...project.entries,...older].filter((item,index,all)=>all.findIndex(other=>other.id===item.id)===index);
   function row(item:Milestone){return <article className="milestone-row" key={item.id}><div><strong>{item.title}</strong><p><b>Concluído quando:</b> {item.criterion}</p><small>{item.archived?'Fora do cálculo':item.done?'Entrega concluída':'Entrega pendente'}</small></div><div className="milestone-actions">{!item.archived&&<><button className="secondary" disabled={busy} aria-label={`${item.done?'Reabrir':'Concluir'} marco ${item.title}`} onClick={()=>void change(item,{done:!item.done})}>{item.done?<RotateCcw size={14}/>:<CheckCircle2 size={14}/>}{item.done?'Reabrir':'Concluir marco'}</button><button className="icon-button" disabled={busy} aria-label={`Editar marco ${item.title}`} onClick={()=>open('milestone',item)}><Edit3 size={15}/></button></>}<button className="subtle-button" disabled={busy} onClick={()=>archive(item)}>{item.archived?'Restaurar marco':'Retirar do cálculo'}</button></div></article>;}
@@ -47,4 +49,4 @@ export default function ProjectProgress({ project, busy, request, perform, refre
     </GrowthDialog>}
   </section>;
 }
-function GrowthDialog({title,close,children}:{title:string;close:()=>void;children:React.ReactNode}){const ref=useRef<HTMLDialogElement>(null);useEffect(()=>{ref.current?.showModal();},[]);return <dialog className="modal" ref={ref} onCancel={close}><div className="modal-heading"><h2>{title}</h2><button className="icon-button" aria-label="Fechar registro" onClick={close}><X size={20}/></button></div>{children}</dialog>;}
+function GrowthDialog({title,close,children}:{title:string;close:()=>void;children:React.ReactNode}){const ref=useRef<HTMLDialogElement>(null);useEffect(()=>{ref.current?.showModal();},[]);return <dialog aria-label={title} className="modal" ref={ref} onCancel={close}><div className="modal-heading"><h2>{title}</h2><button className="icon-button" aria-label="Fechar registro" onClick={close}><X size={20}/></button></div>{children}</dialog>;}

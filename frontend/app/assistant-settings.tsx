@@ -1,4 +1,5 @@
 'use client';
+import {useConfirmation} from './confirmation';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Check, CheckCircle2, Sparkles, Trash2, X } from 'lucide-react';
@@ -22,6 +23,7 @@ async function request(path: string, body?: unknown, method = 'GET') {
 export default function AssistantSettings({ open, value, close, saved,contextPath='/assistant/context' }: {
   contextPath?:string;open: boolean; value: AssistantSettingsValue; close: () => void; saved: () => Promise<void>;
 }) {
+  const {confirm:confirmAction}=useConfirmation();
   const dialog = useRef<HTMLDialogElement>(null);
   const [goal, setGoal] = useState('');
   const [preferences, setPreferences] = useState('');
@@ -74,7 +76,7 @@ export default function AssistantSettings({ open, value, close, saved,contextPat
       <div className="ai-settings-actions"><button className="subtle-button" disabled={busy} onClick={() => void run(async () => setContext(await request(contextPath)))}>Ver contexto desta área</button></div>
       {context !== null && <pre className="ai-context-preview" aria-label="Contexto desta área">{JSON.stringify(context, null, 2)}</pre>}
       <p className="fine-print">A conversa fica salva nesta conta para continuar em outros dispositivos. Mantemos até 200 mensagens. A IA pode preparar atividades e rotinas a partir da conversa. Revise o cartão e confirme para registrar. Nada é salvo na agenda só por conversar.</p>
-      <button className="subtle-button" disabled={busy} onClick={() => { if (window.confirm('Apagar o histórico do assistente de todas as áreas desta conta? Suas rotinas e tarefas serão preservadas.')) void run(async () => { await request('/assistant/messages', {}, 'DELETE'); await saved(); setNotice('Histórico da conversa apagado desta conta.'); }); }}><Trash2 size={14} />Limpar conversas de todas as áreas</button>
+      <button className="subtle-button" disabled={busy} onClick={async () => { if (await confirmAction({title:'Apagar histórico do assistente',description:'Apagar o histórico do assistente de todas as áreas desta conta? As propostas ainda não confirmadas também serão descartadas. Suas rotinas e tarefas serão preservadas.',confirmLabel:'Apagar histórico'})) void run(async () => { await request('/assistant/messages', {}, 'DELETE'); await saved(); setNotice('Histórico da conversa apagado desta conta.'); }); }}><Trash2 size={14} />Limpar conversas de todas as áreas</button>
     </section>
     <div className="form-actions"><button className="secondary" onClick={close}>Voltar ao Ritmo</button></div>
   </dialog>;

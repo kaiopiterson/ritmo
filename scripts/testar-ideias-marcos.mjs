@@ -11,7 +11,7 @@ let page;
 try{
   const signup=await context.request.post(root+'/api/auth/register',{headers,data:{email:`qa-growth-${Date.now()}@example.invalid`,name:'QA Ideias',password:randomBytes(24).toString('hex')}});
   if(signup.status()!==200)throw new Error('QA signup failed');
-  page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+  page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(root);await page.getByRole('button',{name:'Minhas ideias',exact:true}).click();
   await page.getByRole('button',{name:'Guardar ideia',exact:true}).click();
   await page.getByLabel('Nome da ideia',{exact:true}).fill('Ideia de livro de QA');
@@ -45,10 +45,10 @@ try{
   await milestones.getByRole('button',{name:'Concluir marco Primeiro capítulo',exact:true}).click();
   await page.locator('.project-metrics').getByText('50%',{exact:true}).waitFor();
   const second=milestones.locator('.milestone-row').filter({hasText:'Segundo capítulo'});
-  await second.getByRole('button',{name:'Retirar do cálculo',exact:true}).click();
+  await second.getByRole('button',{name:'Retirar do cálculo',exact:true}).click();await page.getByRole('alertdialog').getByRole('button',{name:'Retirar marco do cálculo',exact:true}).click();
   await page.locator('.project-metrics').getByText('100%',{exact:true}).waitFor();
   await milestones.locator('.archived-milestones > summary').click();
-  await milestones.getByRole('button',{name:'Restaurar marco',exact:true}).click();
+  await milestones.getByRole('button',{name:'Restaurar marco',exact:true}).click();await page.getByRole('alertdialog').getByRole('button',{name:'Restaurar marco no cálculo',exact:true}).click();
   await page.locator('.project-metrics').getByText('50%',{exact:true}).waitFor();
   const history=page.locator('.growth-section').filter({has:page.locator('summary',{hasText:'Histórico e avanços'})});
   await history.locator(':scope > summary').click();

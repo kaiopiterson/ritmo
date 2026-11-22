@@ -75,5 +75,5 @@ export default function Projects({ projects, tasks, links, busy, request, perfor
 function ProjectDialog({title, close, children}: {title: string; close: () => void; children: React.ReactNode}) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
-  return <dialog ref={ref} className="modal" onCancel={close}><div className="modal-heading"><h2>{title}</h2><button className="icon-button" aria-label="Fechar projeto" onClick={close}><X size={20} /></button></div>{children}</dialog>;
+  return <dialog aria-label={title} ref={ref} className="modal" onCancel={close}><div className="modal-heading"><h2>{title}</h2><button className="icon-button" aria-label="Fechar projeto" onClick={close}><X size={20} /></button></div>{children}</dialog>;
 }

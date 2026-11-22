@@ -11,7 +11,7 @@ try{
   const signup=await context.request.post(root+'/api/auth/register',{headers,data:{email:`qa-conversation-${Date.now()}@example.invalid`,name:'QA Conversa',password:randomBytes(24).toString('hex')}});
   if(signup.status()!==200)throw new Error('QA signup failed');
   const task=await(await context.request.post(root+'/api/tasks',{headers,data:{title:'Atividade comum de QA',minutes:1,break_minutes:1}})).json();
-  page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+  page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{
     window.__mic=0;window.__recorder=0;window.__speech=0;window.__wake=0;
     if(navigator.mediaDevices)navigator.mediaDevices.getUserMedia=async()=>{window.__mic++;throw new Error('No microphone allowed');};
@@ -61,14 +61,14 @@ try{
   await page.locator('.conversation-stage').getByRole('heading',{name:'Ana QA',exact:true}).waitFor();
   state=await(await context.request.get(root+'/api/state')).json();if(state.conversations[0].turn_number!==2||state.conversations[0].speaker!==0||state.logs.length||state.timer.phase!=='idle')throw new Error('Second turn incorrect or focus contaminated');
   const aiContext=await(await context.request.get(root+'/api/assistant/context')).text();if(aiContext.includes('PRIVATE-CONVERSATION')||aiContext.includes('Bruno QA'))throw new Error('Conversation leaked to AI');
-  await page.getByRole('button',{name:'Encerrar conversa',exact:true}).click();await page.getByText('Conversa encerrada.',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Encerrar conversa',exact:true}).click();await page.getByRole('alertdialog').getByRole('button',{name:'Encerrar conversa',exact:true}).click();await page.getByText('Conversa encerrada.',{exact:true}).waitFor();
   await page.screenshot({path:'test-results/conversa-encerrada-mobile.png',fullPage:true});
   await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:'test-results/conversa-desktop.png',fullPage:true});await page.setViewportSize({width:390,height:844});
   await noCapture();await page.getByRole('button',{name:'Meu dia',exact:true}).click();await page.getByRole('button',{name:'Iniciar Atividade comum de QA',exact:true}).click();await page.getByRole('button',{name:'Confirmar alterações',exact:true}).click();
   const focus=page.getByRole('region',{name:'Sessão em andamento'});await focus.waitFor();await focus.getByRole('checkbox',{name:'Tentar manter a tela acordada'}).check();await page.getByText('Tela acordada enquanto o aplicativo estiver visível.',{exact:true}).waitFor();
   await focus.getByRole('button',{name:'Encerrar sessão e salvar tempo',exact:true}).click();await focus.waitFor({state:'detached'});await noCapture();
   state=await(await context.request.get(root+'/api/state')).json();if(state.logs.length!==1||state.conversations[0].status!=='ended')throw new Error('Ordinary focus regression failed');
-  await page.getByRole('button',{name:'Conversa a dois',exact:true}).click();await page.getByRole('button',{name:'Abrir conversa',exact:true}).click();const deletion=page.waitForResponse(r=>r.request().method()==='DELETE'&&r.url()===root+'/api/conversations/'+identifier);await page.getByRole('button',{name:'Apagar esta conversa',exact:true}).click();if((await deletion).status()!==200)throw new Error('Conversation deletion was rejected');await page.getByRole('heading',{name:'Uma pessoa fala. A outra escuta.',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Conversa a dois',exact:true}).click();await page.getByRole('button',{name:'Abrir conversa',exact:true}).click();const deletion=page.waitForResponse(r=>r.request().method()==='DELETE'&&r.url()===root+'/api/conversations/'+identifier);await page.getByRole('button',{name:'Apagar esta conversa',exact:true}).click();await page.getByRole('alertdialog').getByRole('button',{name:'Apagar conversa',exact:true}).click();if((await deletion).status()!==200)throw new Error('Conversation deletion was rejected');await page.getByRole('heading',{name:'Uma pessoa fala. A outra escuta.',exact:true}).waitFor();
   state=await(await context.request.get(root+'/api/state')).json();if(state.conversations.length||state.tasks[0].id!==task.id||state.logs.length!==1)throw new Error('Conversation deletion affected ordinary tasks');
   if(errors.length)throw new Error(errors.join(';'));
   writeFileSync('test-results/conversa-turnos.json',JSON.stringify({initial15Minutes:true,explicitStart:true,customTurns:true,pauseResume:true,persistentAcrossReload:true,explicitSwitch:true,noFocusContamination:true,privateFromAI:true,noMicrophone:true,noExternalAIRequests:true,wakeLockSimulated:true,focusRegression:true,deleteOnlyConversation:true,errors},null,2));

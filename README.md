@@ -1,5 +1,9 @@
 # Ritmo · Assistente Inteligente de Rotinas
 
+## Uso no celular e testes de navegador
+
+Controles com área mínima de 44 × 44, teclados adequados aos campos e confirmações do app com Cancelar em foco, Escape e navegação por teclado. Os fluxos principais passam a ser testados no CI em Android emulado e desktop, sem consumir a Groq ou usar dados reais. [Uso, validação e execução dos testes](docs/uso-no-celular.md).
+
 ## Revisão complementar
 
 Correção dos limites de autenticação/assistente e workflow de validação automática, a partir da análise externa recebida na `develop`. [Decisões, correções e sequência de entregas](docs/analise/resposta-codex.md). A proposta de isolamento de rede está documentada separadamente e não é carregada pelo Compose de produção.
