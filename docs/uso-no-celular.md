@@ -46,6 +46,6 @@ O CI faz instalação, build e testes sem segredos/deploy; conserva diagnóstico
 
 Emulação não substitui teste físico com Android/Samsung Internet e TalkBack. Nesta entrega não há certificação completa de acessibilidade, APK, novas permissões ou promessa de gravação em segundo plano. As regras de dados, pausas, confirmação, compartilhamento e processamento continuam as anteriores. Os 235 testes de backend seguem como check separado; não houve mudança de schema ou migração.
 
-O primeiro CI detectou rolagem horizontal apenas no desktop Linux a 320 px. As grades pequenas agora usam colunas que podem encolher, e o cabeçalho/contexto do assistente permite quebra de linha. O teste compacto reserva também espaço de barra de rolagem e registra os elementos que excederem a largura, sem esconder conteúdo com `overflow-x: hidden`.
+O CI detectou que o filtro de rotina excedia a largura no desktop Linux a 320 px. A barra de filtros agora permite que o seletor passe para outra linha ao lado das abas, sem reduzir os alvos de toque. O teste compacto reserva também espaço de barra de rolagem e registra os elementos que excederem a largura, sem esconder conteúdo com `overflow-x: hidden`.
 
 Referências: [padrão de alertdialog](https://www.w3.org/WAI/ARIA/apg/patterns/alertdialog/), [inputmode](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inputmode), [Playwright no CI](https://playwright.dev/docs/ci-intro).

@@ -59,14 +59,7 @@ summary { min-height: 44px; padding-block: 10px; }
   .confirmation-dialog .form-actions > button { flex: 1 1 100%; white-space: normal; }
   .chat-input { min-width: 0; }
   .chat-input input { min-width: 0; }
-  .content-grid { grid-template-columns: minmax(0, 1fr); }
-  .left-column, .right-column, .stat, .stat > div { min-width: 0; }
-  .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .stat > div > span { overflow-wrap: anywhere; }
-  .ai-connect-entry { flex-wrap: wrap; }
-  .ai-connect-entry > div { min-width: 0; flex: 1 1 130px; }
-}
-@media (max-width: 420px) {
-  .assistant-heading { flex-wrap: wrap; }
-  .assistant-heading > div { min-width: 0; }
+  .task-toolbar { flex-wrap: wrap; row-gap: 6px; }
+  .task-toolbar .tabs { flex-wrap: wrap; min-width: 0; }
+  .task-toolbar select { min-width: 0; margin-left: auto; max-width: 100%; }
 }

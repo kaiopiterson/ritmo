@@ -8,7 +8,7 @@ Build/TypeScript e 14 casos Playwright aprovados localmente em Android emulado e
 
 O CI agora inclui esses fluxos com API real em SQLite temporário, Next em loopback e IA simulada fora do código de produção. Sem chaves, conteúdo real, microfone, Groq ou modelos baixados. Nenhum arquivo de dados/Compose/túnel de produção alterado. A suíte de 235 testes de backend continua no check separado. Emulação não substitui validação física com Android/TalkBack. [Uso e reprodução](docs/uso-no-celular.md).
 
-O primeiro CI aprovou 13 de 14 fluxos e detectou overflow horizontal no desktop Linux a 320 px. Corrigidas as larguras intrínsecas das grades e a quebra de linha do assistente; teste compacto reforçado com reserva de espaço de scrollbar e diagnóstico dos elementos excedentes. O PR permaneceu sem integração durante a correção.
+O CI detectou overflow horizontal no desktop Linux a 320 px. O diagnóstico identificou o seletor de rotina ao lado das abas da agenda; a barra agora permite quebra de linha, preservando os alvos de 44 px. Teste compacto reforçado com reserva de espaço de scrollbar e diagnóstico dos elementos excedentes. O PR permaneceu sem integração durante a correção.
 
 ## Revisão externa e throttle por conta — 22/11/2026
 
