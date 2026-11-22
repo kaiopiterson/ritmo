@@ -184,6 +184,9 @@ test('encerrar e apagar conversa preservam dados ao cancelar e não abrem microf
   await page.keyboard.press('Escape');
   await expect(opener).toBeFocused();
   expect((await state(page)).conversations[0].status).toBe('running');
+  await page.getByRole('button', {name: 'Meu dia', exact: true}).click();
+  await expect(page.getByRole('button', {name: 'Começar a focar', exact: true})).toHaveCount(0);
+  await page.getByRole('button', {name: 'Voltar à conversa', exact: true}).click();
   await opener.click();
   await end.getByRole('button', {name: 'Encerrar conversa', exact: true}).click();
   await expect(end).toBeHidden();
@@ -195,6 +198,61 @@ test('encerrar e apagar conversa preservam dados ao cancelar e não abrem microf
   await page.getByRole('button', {name: 'Apagar esta conversa', exact: true}).click();
   await remove.getByRole('button', {name: 'Apagar conversa', exact: true}).click();
   await expect.poll(async () => (await state(page)).conversations.length).toBe(0);
+});
+
+test('próxima atividade é visível e a escolha não antecipa compromissos', async ({page}, testInfo) => {
+  await signup(page);
+  const future = Math.floor(Date.now() / 1000) + 86400;
+  const one = await page.request.post('/api/tasks', {headers, data: {title: 'Preparar o próximo capítulo', minutes: 120, break_minutes: 5, scheduled_at: future}});
+  expect(one.status()).toBe(200);
+  const task = await one.json();
+  await page.reload();
+  const step = page.getByRole('region', {name: 'Seu próximo passo', exact: true});
+  await expect(step.getByRole('button', {name: 'Começar a focar'})).toHaveCount(0);
+  await step.getByText('Escolher uma atividade', {exact: true}).click();
+  await step.getByLabel('Atividade para o próximo foco').selectOption(task.id);
+  await expect(step.getByRole('heading', {name: 'Preparar o próximo capítulo', exact: true})).toBeVisible();
+  await expect(step.getByText('30 min neste bloco · pausa de 5 min depois.', {exact: true})).toBeVisible();
+  await touchTargets(page);
+  await page.screenshot({path: testInfo.outputPath('proxima-atividade.png')});
+  const before = await state(page);
+  expect(before.timer.running).toBe(false);
+  expect(before.tasks[0].scheduled_at).toBe(future);
+  await step.getByRole('button', {name: 'Começar a focar', exact: true}).click();
+  const confirmation = page.getByRole('dialog', {name: 'Vamos confirmar?', exact: true});
+  await expect(confirmation.getByText('Preparar o próximo capítulo', {exact: true})).toBeVisible();
+  await confirmation.getByRole('button', {name: 'Cancelar', exact: true}).click();
+  expect((await state(page)).timer.running).toBe(false);
+});
+
+test('busca sem resultado oferece limpar filtros e métricas ficam em segundo plano', async ({page}) => {
+  await signup(page);
+  const response = await page.request.post('/api/tasks', {headers, data: {title: 'Ler com calma', minutes: 30, break_minutes: 5}});
+  expect(response.status()).toBe(200);
+  await page.reload();
+  await expect(page.getByText('Atividades para hoje', {exact: true})).toBeHidden();
+  const agenda = page.getByRole('region', {name: 'Sua agenda', exact: true});
+  await page.getByRole('textbox', {name: 'Buscar atividade', exact: true}).fill('não existe');
+  await expect(agenda.getByRole('heading', {name: 'Nenhuma atividade com esse filtro.', exact: true})).toBeVisible();
+  await agenda.getByRole('button', {name: 'Limpar filtros', exact: true}).click();
+  await expect(agenda.getByRole('heading', {name: 'Ler com calma', exact: true})).toBeVisible();
+  await page.getByText('Seu dia até aqui', {exact: true}).click();
+  await expect(page.getByText('Atividades para hoje', {exact: true})).toBeVisible();
+});
+
+test('falha de sincronização conserva o formulário e desaparece ao tentar novamente', async ({page}) => {
+  await signup(page);
+  await page.getByRole('button', {name: 'Nova atividade', exact: true}).click();
+  const form = page.getByRole('dialog', {name: 'Uma nova atividade', exact: true});
+  await form.getByLabel('O que você quer fazer?').fill('Rascunho preservado');
+  await page.route('**/api/state', route => route.fulfill({status: 503, json: {detail: 'Indisponibilidade de teste'}}), {times: 1});
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(page.locator('.sync-notice')).toBeVisible();
+  await expect(form.getByLabel('O que você quer fazer?')).toHaveValue('Rascunho preservado');
+  await form.getByRole('button', {name: 'Cancelar', exact: true}).click();
+  await page.getByRole('button', {name: 'Tentar novamente', exact: true}).click();
+  await expect(page.locator('.sync-notice')).toBeHidden();
+  expect((await state(page)).tasks).toHaveLength(0);
 });
 
 test('controles continuam acessíveis em tela de 320 pixels', async ({page}) => {

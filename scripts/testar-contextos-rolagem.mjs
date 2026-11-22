@@ -23,7 +23,7 @@ try{
  if(await page.evaluate(()=>window.scrollY)>4)throw new Error('Initial automatic page scroll');
  await page.evaluate(()=>window.scrollTo(0,120));const position=await page.evaluate(()=>window.scrollY);await page.waitForTimeout(9500);if(Math.abs(await page.evaluate(()=>window.scrollY)-position)>4)throw new Error('Synchronization moved page');
  const last=page.getByRole('button',{name:'Ver últimas mensagens',exact:true});await last.click();const y=await page.evaluate(()=>window.scrollY);await page.waitForTimeout(150);if(Math.abs(await page.evaluate(()=>window.scrollY)-y)>3)throw new Error('Manual chat scroll moved outer page');
- mkdirSync('docs/divulgacao/assets',{recursive:true});await page.locator('.focus-card').screenshot({path:'docs/divulgacao/assets/meu-dia.png'});
+ mkdirSync('docs/divulgacao/assets',{recursive:true});await page.locator('.next-step,.focus-card').first().screenshot({path:'docs/divulgacao/assets/meu-dia.png'});
  await view('Minhas ideias');await page.getByRole('heading',{name:'IA para explorar ideias',exact:true}).waitFor();await page.locator('.ideas-workspace').screenshot({path:'docs/divulgacao/assets/ideias.png'});
  await page.getByRole('checkbox',{name:/Autorizo enviar meu objetivo/}).check();
  const gate=new Promise(resolve=>{release=resolve;});let sawReplyResolve;const sawReply=new Promise(resolve=>{sawReplyResolve=resolve;});

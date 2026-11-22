@@ -1,5 +1,11 @@
 # Validação do MVP — 16/11/2026
 
+## UX para começar e retomar — 22/11/2026
+
+Meu dia começa pela atividade visível, com bloco/pausa e escolha explícita; não antecipa compromissos nem altera a agenda ao selecionar. Mantida a revisão de início. Conta vazia tem uma ação principal; retomada considera projeto existente/conversa em andamento. Métricas recolhidas por padrão, retiradas das áreas sem relação e mantidas no progresso. Busca vazia permite limpar filtros; falha de sincronização tem recuperação e conserva o formulário. Assistente com menos repetição e cards de projeto com próxima ação.
+
+Build/TypeScript aprovados e imagens de desktop/celular emulado inspecionadas. **20 testes de navegador aprovados localmente em 54.9s**, incluindo escolhas futuras, cancelamento, busca, métricas, erro/recuperação e retorno da conversa sem microfone. A suíte anterior também permanece ativa; backend sem mudanças. Evidências privadas em `test-results/ux-build.log`, `ux-e2e.log`, `ux-e2e-final.log` e `e2e/test-results/`. Nenhuma alteração de schema, chaves, redes ou permissões. [Relatório de UX](docs/revisao-ux.md).
+
 ## Celular, confirmações acessíveis e fluxos no CI — 22/11/2026
 
 Oito confirmações nativas substituídas por diálogo do aplicativo com nome/descrição, foco inicial em Cancelar, ciclo de Tab/Shift+Tab, Escape e retorno do foco sem rolar. Confirmação pendente cancelada ao perder/trocar a conta e sair da página. Cartões de revisão e início explícito mantidos sem confirmações redundantes. Duração com teclado numérico, e-mail/senha com autofill adequado e chat com tecla Enviar. Botões com alvo mínimo de 44 × 44, incluindo continuidade; formulários com nome acessível.
