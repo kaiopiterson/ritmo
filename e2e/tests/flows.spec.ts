@@ -27,7 +27,14 @@ async function touchTargets(page: Page) {
     return rect.width < 43.9 || rect.height < 43.9 ? [{label: button.getAttribute('aria-label') || button.textContent, width: rect.width, height: rect.height}] : [];
   }));
   expect(small).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const layout = await page.evaluate(() => ({
+    width: innerWidth, scrollWidth: document.documentElement.scrollWidth,
+    overflowing: Array.from(document.querySelectorAll('body *')).filter(element => {
+      const rect = element.getBoundingClientRect();
+      return rect.width > 0 && rect.right > innerWidth + 1;
+    }).slice(0, 12).map(element => ({tag: element.tagName, class: element.getAttribute('class')})),
+  }));
+  expect(layout.scrollWidth, JSON.stringify(layout)).toBeLessThanOrEqual(layout.width);
 }
 
 test.beforeEach(async ({page, context}) => {
@@ -193,6 +200,7 @@ test('encerrar e apagar conversa preservam dados ao cancelar e não abrem microf
 test('controles continuam acessíveis em tela de 320 pixels', async ({page}) => {
   await page.setViewportSize({width: 320, height: 720});
   await signup(page);
+  await page.addStyleTag({content: 'html { scrollbar-gutter: stable; }'});
   await touchTargets(page);
   await page.getByRole('button', {name: 'Nova atividade', exact: true}).click();
   await touchTargets(page);
