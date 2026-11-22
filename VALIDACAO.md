@@ -1,5 +1,11 @@
 # Validação do MVP — 16/11/2026
 
+## Menu móvel e instalação sem sobreposição — 22/11/2026
+
+Build/TypeScript local e imagem Docker aprovados. **26 casos de navegador aprovados** (13 cenários em Android emulado e desktop, 1.1 minuto). Novas verificações: sete áreas por nome, foco no título ao navegar, Escape/Tab/Shift+Tab e retorno de foco, saída da conta, redimensionamento para desktop, instalação antes/depois do login e prompt somente após clique explícito. Imagens de celular inspecionadas. Testes usam evento de instalação simulado e não instalam aplicativo real. Nenhuma tentativa de microfone nem chamada ao provedor externo.
+
+Evidências privadas: `test-results/navigation-e2e.log`, `navigation-build.log`, `navigation-build-docker.log` e `e2e/test-results/`. Banco, API, permissões e túneis sem mudanças nesta entrega. Os resultados de CI e a publicação são verificados separadamente. [Decisões de UX](docs/revisao-ux.md).
+
 ## UX para começar e retomar — 22/11/2026
 
 Meu dia começa pela atividade visível, com bloco/pausa e escolha explícita; não antecipa compromissos nem altera a agenda ao selecionar. Mantida a revisão de início. Conta vazia tem uma ação principal; retomada considera projeto existente/conversa em andamento. Métricas recolhidas por padrão, retiradas das áreas sem relação e mantidas no progresso. Busca vazia permite limpar filtros; falha de sincronização tem recuperação e conserva o formulário. Assistente com menos repetição e cards de projeto com próxima ação.

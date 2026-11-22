@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {keepDialogFocus} from './dialog-keyboard';
 import { CheckCircle2, Download, Smartphone, X } from 'lucide-react';
 
 type InstallPrompt = Event & {
@@ -8,7 +9,14 @@ type InstallPrompt = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 };
 
-export default function PwaInstall() {
+type Installation = {ready: boolean; installed: boolean; available: boolean; open: () => void};
+const InstallationContext = createContext<Installation | null>(null);
+export function InstallEntry({className='', beforeOpen}: {className?: string; beforeOpen?: () => void}) {
+  const value=useContext(InstallationContext);
+  if (!value?.ready || value.installed) return null;
+  return <button type="button" className={className} aria-label="Usar Ritmo como aplicativo" onClick={() => {beforeOpen?.(); value.open();}}><Smartphone size={18} aria-hidden="true"/>Usar Ritmo como aplicativo{value.available && <span className="pwa-ready-dot" aria-label="Instalação disponível"/>}</button>;
+}
+export default function PwaInstall({children}: {children: ReactNode}) {
   const [ready, setReady] = useState(false);
   const [installed, setInstalled] = useState(false);
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
@@ -17,16 +25,25 @@ export default function PwaInstall() {
   const [message, setMessage] = useState('');
   const [ios, setIos] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const close = useCallback(() => {
+    dialog.current?.close(); setOpen(false);
+    if (opener.current?.isConnected) opener.current.focus({preventScroll:true});
+  }, []);
+  const openInstall = useCallback(() => {
+    opener.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    setOpen(true);
+  }, []);
 
   useEffect(() => {
     const media = window.matchMedia('(display-mode: standalone)');
-    const updateMode = () => setInstalled(media.matches || !!(navigator as Navigator & { standalone?: boolean }).standalone);
+    const updateMode = () => {const standalone=media.matches || !!(navigator as Navigator & { standalone?: boolean }).standalone;setInstalled(standalone);if(standalone)close();};
     const capture = (event: Event) => {
       event.preventDefault();
       setPrompt(event as InstallPrompt);
       setMessage('');
     };
-    const complete = () => { setInstalled(true); setPrompt(null); setOpen(false); };
+    const complete = () => { setInstalled(true); setPrompt(null); close(); };
     updateMode();
     setIos(/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
     setReady(true);
@@ -38,7 +55,7 @@ export default function PwaInstall() {
       window.removeEventListener('appinstalled', complete);
       media.removeEventListener('change', updateMode);
     };
-  }, []);
+  }, [close]);
 
   useEffect(() => {
     if (open) dialog.current?.showModal();
@@ -63,14 +80,11 @@ export default function PwaInstall() {
     } finally { setInstalling(false); }
   }
 
-  if (!ready || installed) return null;
+  const value=useMemo(()=>({ready,installed,available:!!prompt,open:openInstall}),[ready,installed,prompt,openInstall]);
 
-  return <>
-    <button className="pwa-launcher" onClick={() => setOpen(true)} aria-label="Usar Ritmo como aplicativo">
-      <Smartphone size={17} />Usar como app{prompt && <span className="pwa-ready-dot" aria-label="Instalação disponível" />}
-    </button>
-    {open && <dialog ref={dialog} className="modal pwa-dialog" aria-labelledby="pwa-title" onCancel={() => setOpen(false)}>
-      <div className="modal-heading"><h2 id="pwa-title">Ritmo no seu celular</h2><button className="icon-button" aria-label="Fechar instalação" onClick={() => setOpen(false)}><X size={20} /></button></div>
+  return <InstallationContext.Provider value={value}>{children}
+    {open && <dialog ref={dialog} className="modal pwa-dialog" aria-labelledby="pwa-title" onKeyDown={keepDialogFocus} onCancel={event => {event.preventDefault(); close();}}>
+      <div className="modal-heading"><h2 id="pwa-title">Ritmo no seu celular</h2><button className="icon-button" aria-label="Fechar instalação" onClick={close}><X size={20} /></button></div>
       <p className="pwa-description">Acesse suas rotinas pela tela inicial. Entre com a mesma conta para encontrar suas atividades.</p>
       {prompt && <div className="pwa-available"><CheckCircle2 size={19} /><span>O navegador liberou a instalação neste dispositivo.</span></div>}
       {prompt && <button className="primary pwa-native-button" onClick={() => void install()} disabled={installing}><Download size={17} />{installing ? 'Abrindo instalação…' : 'Instalar Ritmo'}</button>}
@@ -81,7 +95,7 @@ export default function PwaInstall() {
         {ios ? <ol><li>Abra este endereço no Safari.</li><li>Toque em <strong>Compartilhar</strong>.</li><li>Escolha <strong>Adicionar à Tela de Início</strong>.</li></ol> : <ol><li>Abra <strong>ritmo.cortexlab.software</strong> em uma aba normal do Chrome atualizado.</li><li>Toque em <strong>⋮</strong> e procure <strong>Instalar e criar atalho</strong> ou <strong>Adicionar à tela inicial</strong>.</li><li>Escolha <strong>Instalar</strong>, se estiver disponível. <strong>Criar atalho</strong> adiciona um acesso ao site.</li></ol>}
       </div>
       {!ios && <div className="pwa-help"><h3>Não aparece a opção?</h3><p>Confira se está fora da aba anônima e se o site foi aberto no próprio Chrome, em vez do navegador interno de outro aplicativo.</p><p>Se aparecer <strong>Abrir no app</strong>, confira em <strong>Configurações → Aplicativos → Ritmo</strong> se já há uma instalação no celular.</p><p>Se o Android bloquear a instalação, continue pelo site. A correção depende do pacote gerado pelo navegador.</p></div>}
-      <div className="form-actions"><button className="secondary" onClick={() => setOpen(false)}>Continuar pelo site</button></div>
+      <div className="form-actions"><button className="secondary" onClick={close}>Continuar pelo site</button></div>
     </dialog>}
-  </>;
+  </InstallationContext.Provider>;
 }

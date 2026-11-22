@@ -4,7 +4,7 @@ Referência: 22/11/2026. Acesso: https://ritmo.cortexlab.software. Repositório:
 
 Revisão de UX: próxima atividade visível antes de iniciar, escolha local sem mudar agenda, métricas em segundo plano, retomada contextual de projeto/conversa, estados vazios específicos e recuperação de sincronização preservando formulários. Reduzida a repetição do assistente e incluída a próxima ação nos cards de projeto. [Decisões, critérios e limites da revisão](revisao-ux.md).
 
-Uso no celular: áreas de toque de 44 × 44, dicas de teclado/preenchimento automático e oito confirmações nativas substituídas por diálogos do app, com foco seguro e cancelamento. CI ampliado com 14 casos de navegador nos fluxos principais (Android emulado e desktop), usando somente base temporária e IA simulada. Sem nova migração, permissão ou serviço de produção. [Detalhes e limites](uso-no-celular.md).
+Uso no celular: menu com nomes e propósitos das sete áreas, conteúdo em toda a largura e instalação nos controles da conta/tela de acesso, sem botão flutuante. Áreas de toque de 44 × 44, dicas de teclado/preenchimento automático e confirmações com foco seguro e cancelamento. Suíte ampliada para 26 casos de navegador nos fluxos principais (Android emulado e desktop), usando somente base temporária e IA simulada. Sem nova migração, permissão ou serviço de produção. [Detalhes e limites](uso-no-celular.md).
 
 Revisão complementar: limitação de login por e-mail normalizado e assistente por conta, tetos globais deliberados para proteção, um worker explícito e CI de correção/build. 235 testes Windows/Linux aprovados. Sem nova migração; proposta de isolamento de rede separada e não aplicada. [Escopo, divergências da análise e backlog](analise/resposta-codex.md).
 

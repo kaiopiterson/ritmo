@@ -1,3 +1,4 @@
+import {navigate} from '../../scripts/test-navigation.mjs';
 import {test, expect, type Page} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 
@@ -80,7 +81,7 @@ test('cadastro, atividade e foco exigem escolha explícita e sobrevivem à recar
   await expect(proposal).toBeHidden();
   const started = await state(page);
   expect(started.timer.running).toBe(true);
-  await page.getByRole('button', {name: 'Minhas ideias', exact: true}).click();
+  await navigate(page, 'Minhas ideias');
   await expect(page.getByRole('region', {name: 'Sessão em andamento'})).toBeVisible();
   await touchTargets(page);
   await page.reload();
@@ -159,7 +160,7 @@ test('sincronização não rola a página e menus conservam contexto próprio', 
   const position = await page.evaluate(() => scrollY);
   await page.waitForTimeout(9000); // One real polling interval, without a mocked timer.
   expect(Math.abs(await page.evaluate(() => scrollY) - position)).toBeLessThan(3);
-  await page.getByRole('button', {name: 'Minhas ideias', exact: true}).click();
+  await navigate(page, 'Minhas ideias');
   await expect(page.getByRole('heading', {name: 'IA para explorar ideias', exact: true})).toBeVisible();
   expect(await page.getByRole('region', {name: 'Revisar registro da IA'}).count()).toBe(0);
 });
@@ -172,7 +173,7 @@ test('encerrar e apagar conversa preservam dados ao cancelar e não abrem microf
   }});
   expect(response.status()).toBe(200);
   await page.reload();
-  await page.getByRole('button', {name: 'Conversa a dois', exact: true}).click();
+  await navigate(page, 'Conversa a dois');
   await page.getByRole('button', {name: 'Abrir conversa', exact: true}).click();
   await page.getByRole('button', {name: 'Iniciar conversa sem áudio', exact: true}).click();
   const opener = page.getByRole('button', {name: 'Encerrar conversa', exact: true});
@@ -184,7 +185,7 @@ test('encerrar e apagar conversa preservam dados ao cancelar e não abrem microf
   await page.keyboard.press('Escape');
   await expect(opener).toBeFocused();
   expect((await state(page)).conversations[0].status).toBe('running');
-  await page.getByRole('button', {name: 'Meu dia', exact: true}).click();
+  await navigate(page, 'Meu dia');
   await expect(page.getByRole('button', {name: 'Começar a focar', exact: true})).toHaveCount(0);
   await page.getByRole('button', {name: 'Voltar à conversa', exact: true}).click();
   await opener.click();
@@ -277,4 +278,91 @@ test('perder autenticação cancela a confirmação pendente sem apagar históri
   await expect(page.getByLabel('E-mail', {exact: true})).toHaveAttribute('autocomplete', 'username');
   await expect(page.getByLabel('Senha', {exact: true})).toHaveAttribute('autocomplete', 'current-password');
   expect((await state(page)).assistant_messages.length).toBeGreaterThan(0);
+});
+
+test('menu nomeado alcança todos os espaços, fecha com Escape e permite sair', async ({page}, testInfo) => {
+  await signup(page);
+  const trigger = page.getByRole('button', {name: 'Abrir menu', exact: true});
+  if (await trigger.isVisible()) {
+    await page.evaluate(() => window.scrollTo(0, 100));
+    const position = await page.evaluate(() => scrollY);
+    await trigger.click();
+    const menu = page.getByRole('dialog', {name: 'Menu do Ritmo', exact: true});
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole('button', {name: 'Fechar menu'})).toBeFocused();
+    await page.screenshot({path: testInfo.outputPath('menu-celular.png')});
+    await page.keyboard.press('Shift+Tab');
+    await expect(menu.getByRole('button', {name: 'Sair', exact: true})).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(menu.getByRole('button', {name: 'Fechar menu'})).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    expect(Math.abs(await page.evaluate(() => scrollY) - position)).toBeLessThan(3);
+    await trigger.click();
+    await page.setViewportSize({width: 1024, height: 900});
+    await expect(menu).toBeHidden();
+    await expect(page.getByRole('navigation', {name: 'Navegação principal'})).toBeVisible();
+    await page.setViewportSize({width: 393, height: 851});
+  }
+  for (const [label, heading] of [
+    ['Meu dia', 'Seu dia, com intenção.'], ['Minhas ideias', 'Espaço para possibilidades.'],
+    ['Meus projetos', 'Um próximo passo possível.'], ['Minhas rotinas', 'Encontre uma rotina possível.'],
+    ['Categorias', 'Cada coisa em seu lugar.'], ['Meu progresso', 'Cada passo conta.'],
+    ['Conversa a dois', 'Um espaço para escutar.'],
+  ]) {
+    await navigate(page, label);
+    await expect(page.getByRole('heading', {name: heading, exact: true})).toBeFocused();
+  }
+  if (await trigger.isVisible()) await trigger.click();
+  await page.getByRole('button', {name: 'Sair', exact: true}).click();
+  await expect(page.getByRole('heading', {name: 'Bom ter você por aqui.', exact: true})).toBeVisible();
+});
+
+test('instalação na tela de acesso só solicita o prompt após clique explícito', async ({page}) => {
+  await page.goto('/');
+  const entry = page.getByRole('button', {name: 'Usar Ritmo como aplicativo', exact: true});
+  await expect(entry).toBeVisible();
+  await page.evaluate(() => {
+    const local = window as unknown as {__installCalls: number};
+    local.__installCalls = 0;
+    const event = new Event('beforeinstallprompt', {cancelable: true});
+    Object.assign(event, {
+      prompt: async () => {local.__installCalls++;},
+      userChoice: Promise.resolve({outcome: 'dismissed'}),
+    });
+    window.dispatchEvent(event);
+  });
+  expect(await entry.evaluate(element => getComputedStyle(element).position)).not.toBe('fixed');
+  await entry.click();
+  const dialog = page.getByRole('dialog', {name: 'Ritmo no seu celular', exact: true});
+  await expect(dialog).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as {__installCalls: number}).__installCalls)).toBe(0);
+  await page.keyboard.press('Escape');
+  await expect(entry).toBeFocused();
+  await entry.click();
+  await dialog.getByRole('button', {name: 'Instalar Ritmo', exact: true}).click();
+  await expect(dialog.getByText('Instalação cancelada. Você pode continuar usando o site normalmente.', {exact: true})).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as {__installCalls: number}).__installCalls)).toBe(1);
+  await dialog.getByRole('button', {name: 'Continuar pelo site', exact: true}).click();
+  await expect(entry).toBeFocused();
+  await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
+  await expect(entry).toBeHidden();
+});
+
+test('ajuda de instalação fica nos controles e não cobre a atividade', async ({page}, testInfo) => {
+  await signup(page);
+  expect(await page.locator('.pwa-launcher').count()).toBe(0);
+  await touchTargets(page);
+  await page.screenshot({path: testInfo.outputPath('inicio-sem-sobreposicao.png')});
+  const trigger = page.getByRole('button', {name: 'Abrir menu', exact: true});
+  const mobile = await trigger.isVisible();
+  if (mobile) await trigger.click();
+  const entry = page.getByRole('button', {name: 'Usar Ritmo como aplicativo', exact: true});
+  await entry.click();
+  const dialog = page.getByRole('dialog', {name: 'Ritmo no seu celular', exact: true});
+  await expect(dialog).toBeVisible();
+  await expect(page.getByRole('dialog', {name: 'Menu do Ritmo', exact: true})).toBeHidden();
+  await dialog.getByRole('button', {name: 'Continuar pelo site', exact: true}).click();
+  await expect(mobile ? trigger : entry).toBeFocused();
+  expect((await state(page)).timer.running).toBe(false);
 });

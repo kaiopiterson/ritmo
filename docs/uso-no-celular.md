@@ -4,6 +4,8 @@ Entrega de 22/11/2026, a partir dos itens 2 e 1 da revisão complementar.
 
 ## Interação
 
+No celular, **Menu** abre as sete áreas com nomes e propósitos, controles da conta, lembretes e **Usar Ritmo como aplicativo**. A área atual fica indicada; escolher outra área fecha o menu e leva ao seu título. O cabeçalho permanece acessível durante a rolagem. A instalação também fica na tela de acesso e na lateral do desktop; não há botão flutuante sobre a atividade. Abrir a ajuda não dispara o instalador. Escape fecha e devolve o foco ao controle de origem.
+
 Botões mantêm alvos de pelo menos 44 × 44 pixels CSS, inclusive ícones, início/pausa/retomada/conclusão, barra de continuidade e ações da conversa. O ícone pode continuar menor: a área acionável é que aumenta. Campos de duração recebem `inputMode="numeric"`, preservando os limites reais do formulário/servidor. E-mail indica teclado de e-mail, sem capitalização/correção, e o preenchimento automático distingue criar conta e entrar. O chat indica a tecla Enviar. O teclado concreto continua sendo escolha do navegador/sistema.
 
 Oito usos de `window.confirm` foram substituídos por um diálogo do app. Ele informa a ação e os dados afetados, começa em **Cancelar**, mantém Tab/Shift+Tab entre suas ações e aceita Escape para cancelar. Ao fechar, devolve o foco ao botão de origem quando ele ainda existe, sem rolar a página. Confirmações dentro das configurações funcionam sobre o diálogo já aberto. Perda/troca de conta ou saída da página cancela a confirmação pendente. Pedidos simultâneos não enfileiram ações antigas.
@@ -12,7 +14,7 @@ Os controles de início, revisão de propostas e consentimento continuam nos flu
 
 ## Testes contínuos
 
-O workflow existente passa a executar sete cenários em Chromium nas configurações de Android emulado (Pixel 7) e desktop: **14 casos de navegador**. Incluem:
+O workflow executa 13 cenários em Chromium nas configurações de Android emulado (Pixel 7) e desktop: **26 casos de navegador**. Incluem:
 
 - Cadastro, dicas de teclado e preenchimento automático.
 - Atividade sem início automático; revisão antes de iniciar foco.
@@ -24,7 +26,7 @@ O workflow existente passa a executar sete cenários em Chromium nas configuraç
 - Controles medidos com mínimo de 44 × 44 e ausência de rolagem horizontal, inclusive a 320 px.
 - Confirmação cancelada ao perder autenticação, preservando o histórico.
 
-São sete testes que reúnem essas verificações; não são promessas de cobertura de todas as telas. Erros JavaScript e tentativas de abrir o microfone falham nos testes. O contador de microfone permanece no processo de teste, inclusive após recargas.
+Também verificam a próxima atividade antes de iniciar, filtros/estados vazios, recuperação de sincronização sem perder formulário, navegação pelas sete áreas e instalação em contexto autenticado/anônimo. O prompt do navegador é simulado somente no teste; instalar de fato e usar TalkBack exigem validação física. Não há promessa de cobertura de todas as telas. Erros JavaScript e tentativas de abrir o microfone falham nos testes. O contador de microfone permanece no processo de teste, inclusive após recargas.
 
 O servidor de teste usa a API real com SQLite temporário, apenas em `127.0.0.1:8173`. O Next roda em `127.0.0.1:4173`. A resposta da IA é simulada exclusivamente no servidor `e2e/server.py`; nenhum código de simulação foi ligado à aplicação de produção. O processo exige `RITMO_E2E=1`, não lê `.env`, descarta chaves herdadas, desliga captura/manutenção de áudio e cria sua própria base temporária. Os testes de navegador bloqueiam requisições externas. Não usam contas, PostgreSQL, volumes, chaves, áudio ou quotas reais.
 

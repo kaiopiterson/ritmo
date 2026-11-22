@@ -1,3 +1,4 @@
+import {navigate} from './test-navigation.mjs';
 import {createRequire} from 'node:module';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -23,18 +24,18 @@ try{
   await a.getByLabel('Senha',{exact:true}).fill(randomBytes(24).toString('hex'));
   const terms=a.getByRole('checkbox',{name:'Li e aceito os termos de uso e privacidade do Ritmo.',exact:true});await terms.waitFor();
   if(await terms.isChecked())throw new Error('Account terms prechecked');await terms.check();
-  await a.getByRole('button',{name:'Criar meu espaço',exact:true}).click();await a.getByRole('button',{name:'Conversa a dois',exact:true}).waitFor();
+  await a.getByRole('button',{name:'Criar meu espaço',exact:true}).click();await a.getByRole('button',{name:'Atualizar dados',exact:true}).waitFor();
   if(!(await state(owner)).account_terms.accepted)throw new Error('Terms not recorded');
   // Legacy-account presentation: backend preservation is tested independently.
   await a.route('**/api/state',async route=>{const response=await route.fetch();const value=await response.json();value.account_terms.accepted=false;await route.fulfill({response,json:value});},{times:1});
   await a.reload();await a.getByRole('heading',{name:'Termos da sua conta',exact:true}).waitFor();
   const legacyTerms=a.getByRole('checkbox',{name:'Li e aceito os termos de uso e privacidade do Ritmo.',exact:true});
   if(await legacyTerms.isChecked()||!(await a.getByRole('button',{name:'Aceitar e continuar',exact:true}).isDisabled()))throw new Error('Legacy terms inferred');
-  await a.screenshot({path:'test-results/termos-conta-mobile.png',fullPage:true});await legacyTerms.check();await a.getByRole('button',{name:'Aceitar e continuar',exact:true}).click();await a.getByRole('button',{name:'Conversa a dois',exact:true}).waitFor();
+  await a.screenshot({path:'test-results/termos-conta-mobile.png',fullPage:true});await legacyTerms.check();await a.getByRole('button',{name:'Aceitar e continuar',exact:true}).click();await a.getByRole('button',{name:'Atualizar dados',exact:true}).waitFor();
   await json(await peer.request.post(root+'/api/auth/register',{headers,data:{name:'QA outra pessoa',email:`qa-peer-${randomUUID()}@example.invalid`,password:randomBytes(24).toString('hex'),accept_terms_version:1}}));
   await json(await owner.request.post(root+'/api/tasks',{headers,data:{title:'QA tarefa preservada no backup'}}));
   const conv=await json(await owner.request.post(root+'/api/conversations',{headers,data:{request_id:randomUUID(),participant_a:'Pessoa A sintética',participant_b:'Pessoa B sintética',topic:'QA simultâneo',minutes_a:15,minutes_b:15}}));
-  await a.getByRole('button',{name:'Conversa a dois',exact:true}).click();await a.getByRole('button',{name:'Abrir conversa',exact:true}).click();
+  await navigate(a, 'Conversa a dois');await a.getByRole('button',{name:'Abrir conversa',exact:true}).click();
   const sharing=a.locator('.conversation-sharing');await sharing.locator(':scope > summary').click();await sharing.getByRole('button',{name:'Convidar outra conta',exact:true}).click();
   const dialog=a.getByRole('dialog');await dialog.getByRole('checkbox').nth(0).check();
   if(await dialog.getByRole('checkbox').nth(1).isChecked())throw new Error('Session permission prechecked');await dialog.getByRole('checkbox').nth(1).check();
@@ -59,11 +60,11 @@ try{
   if(await a.getByRole('button',{name:'Gravar esta conversa',exact:true}).count())throw new Error('Separate recording button remains');
   if((await state(owner)).conversations.find(row=>row.id===conv.id).status!=='paused')throw new Error('Pause stopped only microphone');
   await a.getByRole('button',{name:'Continuar turno',exact:true}).click();await a.getByText('● Microfone ativo',{exact:true}).waitFor();await a.waitForTimeout(4500);
-  await a.getByRole('button',{name:'Meu dia',exact:true}).click();
+  await navigate(a, 'Meu dia');
   const bar=a.getByRole('region',{name:'Conversa em andamento',exact:true});await bar.getByRole('button',{name:'Pausar conversa',exact:true}).click();await a.getByLabel('Gravação em andamento',{exact:true}).waitFor({state:'detached',timeout:30000});
   await bar.getByRole('button',{name:'Continuar conversa',exact:true}).click();await a.getByText('● Microfone ativo',{exact:true}).waitFor();await a.waitForTimeout(4500);
   await a.getByRole('button',{name:'Pausar tudo',exact:true}).click();await a.getByLabel('Gravação em andamento',{exact:true}).waitFor({state:'detached',timeout:30000});await bar.getByRole('button',{name:'Continuar conversa',exact:true}).click();await a.getByText('● Microfone ativo',{exact:true}).waitFor();
-  await a.getByRole('button',{name:'Conversa a dois',exact:true}).click();await a.getByRole('button',{name:'Encerrar este turno',exact:true}).click();await a.getByLabel('Gravação em andamento',{exact:true}).waitFor({state:'detached',timeout:30000});
+  await navigate(a, 'Conversa a dois');await a.getByRole('button',{name:'Encerrar este turno',exact:true}).click();await a.getByLabel('Gravação em andamento',{exact:true}).waitFor({state:'detached',timeout:30000});
   await b.bringToFront();await b.getByRole('button',{name:'Atualizar dados',exact:true}).click();await b.getByRole('button',{name:'Passar a vez para Pessoa B sintética',exact:true}).click();await b.getByText('● Microfone ativo',{exact:true}).waitFor();await b.waitForTimeout(4500);
   await a.bringToFront();await a.getByRole('button',{name:'Atualizar dados',exact:true}).click();await a.getByRole('button',{name:'Pausar turno',exact:true}).click();
   await b.getByLabel('Gravação em andamento',{exact:true}).waitFor({state:'detached',timeout:25000});if(await b.evaluate(()=>window.__streams.some(stream=>stream.getAudioTracks().some(track=>track.readyState==='live'))))throw new Error('Remote pause left microphone active');
@@ -75,7 +76,7 @@ try{
   const denied=await json(await owner.request.post(root+'/api/conversations',{headers,data:{request_id:randomUUID(),participant_a:'A',participant_b:'B',topic:'QA microfone negado'}}));
   const deniedInvite=await json(await owner.request.post(root+`/api/conversations/${denied.id}/invitation`,{headers,data:{expected_version:0,owner_slot:0,confirm_shared_access:true,authorize_audio:true}}));
   await json(await peer.request.post(root+'/api/conversations/invitations/accept',{headers,data:{token:deniedInvite.token,confirm_shared_access:true,authorize_audio:true}}));
-  await a.reload();await a.getByRole('button',{name:'Conversa a dois',exact:true}).click();await a.locator('.conversation-card').filter({has:a.getByRole('heading',{name:'QA microfone negado',exact:true})}).getByRole('button',{name:'Abrir conversa',exact:true}).click();
+  await a.reload();await navigate(a, 'Conversa a dois');await a.locator('.conversation-card').filter({has:a.getByRole('heading',{name:'QA microfone negado',exact:true})}).getByRole('button',{name:'Abrir conversa',exact:true}).click();
   await a.evaluate(()=>{navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('QA denied','NotAllowedError');};});
   await a.getByRole('button',{name:'Iniciar com áudio e transcrição',exact:true}).click();await a.getByText('Microfone não autorizado. Nenhuma gravação foi iniciada.',{exact:true}).waitFor();
   const notStarted=(await state(owner)).conversations.find(row=>row.id===denied.id);if(notStarted.status!=='draft'||notStarted.access.audio.recordings.length)throw new Error('Permission denial started timer/capture');

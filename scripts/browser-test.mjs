@@ -1,3 +1,4 @@
+import {navigate} from './test-navigation.mjs';
 // Run with PLAYWRIGHT_MODULE pointing at an installed Playwright package.
 // Uses a fresh local QA account; never imports or modifies another account's data.
 import { createRequire } from 'node:module';
@@ -22,18 +23,18 @@ try {
   await page.getByRole('button', { name: 'Criar meu espaço' }).click();
   await page.getByRole('heading', { name: 'Seu dia, com intenção.' }).waitFor();
   // Category and routine through the same controls used by a real user.
-  await page.getByRole('button', { name: 'Categorias', exact: true }).click();
+  await navigate(page, 'Categorias');
   await page.getByRole('button', { name: 'Criar', exact: true }).click();
   await page.getByRole('dialog').getByLabel('Nome', { exact: true }).fill('Aprendizado');
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await page.getByRole('heading', { name: 'Aprendizado', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Minhas rotinas', exact: true }).click();
+  await navigate(page, 'Minhas rotinas');
   await page.getByRole('button', { name: 'Criar', exact: true }).click();
   await page.getByRole('dialog').getByLabel('Nome', { exact: true }).fill('Manhã com intenção');
   await page.getByRole('dialog').getByLabel('Descrição').fill('Uma atividade de cada vez.');
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await page.getByRole('heading', { name: 'Manhã com intenção', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Meu dia', exact: false }).first().click();
+  await navigate(page, 'Meu dia');
   for (const [title, minutes, priority] of [['Ler um capítulo', '30', '1'], ['Planejar a semana', '20', '2'], ['Caminhar ao ar livre', '30', '3']]) {
     await page.getByRole('button', { name: 'Nova atividade', exact: true }).click();
     const dialog = page.getByRole('dialog');
@@ -70,9 +71,9 @@ try {
   await page.getByRole('button', { name: 'Confirmar alterações' }).click();
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
   await page.screenshot({ path: 'test-results/desktop.png', fullPage: true });
-  await page.getByRole('button', { name: 'Meu progresso', exact: true }).click();
+  await navigate(page, 'Meu progresso');
   await page.getByRole('heading', { name: 'Seu progresso na semana' }).waitFor();
-  await page.getByRole('button', { name: 'Meu dia', exact: false }).first().click();
+  await navigate(page, 'Meu dia');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: 'test-results/mobile.png', fullPage: true });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);

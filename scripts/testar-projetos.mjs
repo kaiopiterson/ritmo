@@ -1,3 +1,4 @@
+import {navigate} from './test-navigation.mjs';
 import { createRequire } from 'node:module';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -22,7 +23,7 @@ try {
     Object.defineProperty(navigator,'wakeLock',{value:{request:async()=>{window.__wakeRequests++; return {release:async()=>{window.__wakeReleases++;},addEventListener:()=>{}};}}});
   });
   await page.goto(root);
-  await page.getByRole('button',{name:'Meus projetos',exact:true}).click();
+  await navigate(page, 'Meus projetos');
   await page.getByRole('button',{name:'Criar primeiro projeto',exact:true}).click();
   const dialog=page.getByRole('dialog');
   await dialog.getByLabel('Nome do projeto').fill('Meu livro de QA');
@@ -67,7 +68,7 @@ try {
   await page.getByText('Tela acordada enquanto o aplicativo estiver visível.',{exact:true}).waitFor();
   const wakeRequests=await page.evaluate(()=>window.__wakeRequests);
   if(!wakeRequests) throw new Error('Wake lock not requested');
-  await page.getByRole('button',{name:'Categorias',exact:true}).click();
+  await navigate(page, 'Categorias');
   await bar.waitFor();
   const box=await bar.boundingBox();
   if(!box || box.y<0 || box.y+box.height>844 || box.x<0 || box.x+box.width>390) throw new Error('Timer outside mobile viewport');
@@ -97,7 +98,7 @@ try {
   if(JSON.stringify(final.tasks)!==JSON.stringify(stopped.tasks) || final.timer.phase!=='idle' || final.revision!==stopped.revision) throw new Error('AI changed agenda');
   if(await page.evaluate(()=>window.__micRequests)!==0) throw new Error('Focus requested microphone');
   if(errors.length) throw new Error(errors.join(';'));
-  await page.getByRole('button',{name:'Meus projetos',exact:true}).click();
+  await navigate(page, 'Meus projetos');
   await page.getByRole('button',{name:'Retomar projeto',exact:true}).click();
   await page.screenshot({path:'test-results/projetos-com-foco-mobile.png',fullPage:true});
   await page.setViewportSize({width:1440,height:1000});

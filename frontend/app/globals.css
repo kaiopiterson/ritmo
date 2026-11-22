@@ -100,3 +100,31 @@ summary { min-height: 44px; padding-block: 10px; }
   .breadcrumb { min-width: 0; flex-wrap: wrap; gap: 5px; }
   .sync-notice { padding: 14px 16px; }
 }
+
+/* Named mobile navigation; installation stays in normal controls, never over content. */
+.mobile-menu-trigger { display: none; }
+.mobile-menu-dialog { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 20px; }
+.mobile-menu-dialog .modal-heading h2 { font-size: 22px; }
+.mobile-menu-dialog nav { display: grid; gap: 6px; }
+.mobile-menu-item { width: 100%; justify-content: flex-start; padding: 12px; border-radius: 9px; text-align: left; gap: 12px; }
+.mobile-menu-item > svg { flex-shrink: 0; }
+.mobile-menu-item > span { flex: 1; min-width: 0; }
+.mobile-menu-item strong { display: block; font-size: 14px; font-weight: 600; }
+.mobile-menu-item small { display: block; font-size: 12px; line-height: 1.5; color: #60715d; margin-top: 4px; }
+.mobile-menu-item[aria-current="page"] { background: #eaf0df; color: var(--green); }
+.mobile-menu-account { border-top: 1px solid var(--line); padding-top: 15px; margin-top: 16px; }
+.mobile-menu-account > p { font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; margin-bottom: 8px; color: #60715d; }
+.mobile-menu-utility { width: 100%; justify-content: flex-start; text-align: left; font-size: 13px; line-height: 1.5; padding: 10px 12px; }
+.auth-install-entry { margin-top: 18px; font-size: 12px; color: #48643f; text-align: left; padding: 8px 0; }
+.page-heading h1:focus-visible { outline: 2px solid #658a76; outline-offset: 5px; }
+@media (max-width: 760px) {
+  .sidebar { display: none; }
+  .main { margin-left: 0; }
+  .mobile-menu-trigger { display: inline-flex; font-size: 12px; flex-shrink: 0; gap: 7px; padding: 8px; border-radius: 7px; }
+  .topbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; padding: 0 12px; gap: 10px; position: sticky; top: 0; z-index: 20; background: var(--bg); }
+  .breadcrumb { font-size: 12px; }
+  .breadcrumb .breadcrumb-root, .breadcrumb > svg { display: none; }
+  .topbar .sync-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .session-continuity { left: 12px; right: 12px; width: auto; transform: none; }
+  .recording-strip { left: 12px; right: 12px; width: auto; max-width: none; }
+}
