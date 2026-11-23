@@ -3,6 +3,7 @@
 !.env.example
 !.env.groq.example
 !.env.audio.example
+!.env.google.example
 !.env.push.example
 node_modules/
 .next/

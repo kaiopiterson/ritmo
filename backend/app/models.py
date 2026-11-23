@@ -15,6 +15,7 @@ class User(SQLModel, table=True):
     name: str
     password: str
     revision: int = 0
+    password_login_enabled: bool = True
 
 
 class AccountTerms(SQLModel, table=True):
@@ -27,6 +28,7 @@ class LoginSession(SQLModel, table=True):
     id: str = Field(primary_key=True)
     user_id: str = Field(index=True, foreign_key='user.id')
     expires: float
+    auth_provider: str = 'password'
 
 
 class Category(SQLModel, table=True):
@@ -365,3 +367,26 @@ class ProjectTaskCreation(SQLModel, table=True):
     task_id: str = Field(foreign_key='task.id')
     fingerprint: str
     created_at: float = Field(default_factory=time.time)
+
+
+class GoogleIdentity(SQLModel, table=True):
+    subject: str = Field(primary_key=True, max_length=255)
+    user_id: str = Field(unique=True, index=True, foreign_key='user.id')
+    email: str = Field(max_length=254)
+    linked_at: float = Field(default_factory=time.time)
+
+
+class GoogleAuthFlow(SQLModel, table=True):
+    state_hash: str = Field(primary_key=True)
+    browser_hash: str
+    intent: str
+    owner_user_id: str | None = Field(default=None, foreign_key='user.id')
+    session_hash: str | None = None
+    accepted_terms_version: int | None = None
+    code_verifier: str
+    nonce_hash: str
+    status: str = 'pending'
+    subject: str | None = None
+    email: str | None = None
+    name: str | None = None
+    expires_at: float = Field(index=True)

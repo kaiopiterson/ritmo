@@ -13,9 +13,10 @@ const purposes: Record<string, string> = {
   conversations: 'Fala e escuta entre duas pessoas',
 };
 
-export default function MobileMenu({items, view, select, name, busy, notifications, enableNotifications, testReminder, logout}: {
+export default function MobileMenu({items, view, select, name, busy, notifications, enableNotifications, testReminder, logout, openAccount}: {
   items: Item[]; view: string; select: (id: string) => void; name: string; busy: boolean;
   notifications: boolean; enableNotifications: () => void; testReminder?: () => void; logout: () => void;
+  openAccount: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null), dialog = useRef<HTMLDialogElement>(null);
@@ -41,6 +42,7 @@ export default function MobileMenu({items, view, select, name, busy, notificatio
       </button>)}</nav>
       <section className="mobile-menu-account" aria-label="Sua conta"><p>Na conta de <strong>{name}</strong></p>
         <InstallEntry className="mobile-menu-utility" beforeOpen={close}/>
+        <button type="button" className="mobile-menu-utility" disabled={busy} onClick={()=>{close();openAccount();}}>Conta e acesso</button>
         <button type="button" className="mobile-menu-utility" aria-pressed={notifications} disabled={busy} onClick={() => {close(); enableNotifications();}}><Bell size={18}/>{notifications ? 'Lembretes ativos · desligar' : 'Ativar lembretes'}</button>
         {testReminder && <button type="button" className="mobile-menu-utility" disabled={busy} onClick={() => {close(); testReminder();}}><Bell size={18}/>Testar aviso</button>}
         <button type="button" className="mobile-menu-utility" aria-label="Sair" disabled={busy} onClick={() => {close(); logout();}}><LogOut size={18}/>Sair da conta</button>

@@ -177,7 +177,7 @@ def test_project_context_has_read_only_mode_and_no_private_notes(client):
 
 def test_additive_migration_preserves_legacy_rows_and_is_repeatable(tmp_path):
     engine = create_engine('sqlite:///' + str(tmp_path / 'legacy.db'))
-    excluded = {'project', 'taskproject', 'focusproject', 'schemamigration', 'idea', 'milestone', 'projectentry', 'conversation', 'conversationturn', 'conversationaccess', 'conversationaccessevent', 'conversationaudioconsent', 'conversationaudioevent', 'conversationrecording', 'conversationaudioblock', 'conversationaudiogap', 'audiostoragequota', 'conversationtranscript', 'conversationtranscriptreview', 'accountterms', 'focusrecovery', 'pushsubscription', 'pushevent', 'projecttaskcreation'}
+    excluded = {'project', 'taskproject', 'focusproject', 'schemamigration', 'idea', 'milestone', 'projectentry', 'conversation', 'conversationturn', 'conversationaccess', 'conversationaccessevent', 'conversationaudioconsent', 'conversationaudioevent', 'conversationrecording', 'conversationaudioblock', 'conversationaudiogap', 'audiostoragequota', 'conversationtranscript', 'conversationtranscriptreview', 'accountterms', 'focusrecovery', 'pushsubscription', 'pushevent', 'projecttaskcreation', 'googleidentity', 'googleauthflow'}
     SQLModel.metadata.create_all(engine, tables=[table for table in SQLModel.metadata.sorted_tables if table.name not in excluded])
     with Session(engine) as db:
         db.add(User(id='legacy-user', email='legacy@example.com', name='Legacy', password='existing-hash'))
@@ -191,6 +191,6 @@ def test_additive_migration_preserves_legacy_rows_and_is_repeatable(tmp_path):
         assert db.get(Task, 'legacy-task').title == 'Preservar'
         assert db.exec(select(FocusLog)).one().seconds == 600
         assert db.exec(select(Project)).all() == []
-        assert len(db.exec(select(SchemaMigration)).all()) == 12
+        assert len(db.exec(select(SchemaMigration)).all()) == 13
     engine.dispose()
 
