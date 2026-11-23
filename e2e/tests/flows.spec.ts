@@ -23,7 +23,10 @@ async function signup(page: Page) {
   await expect(page.getByRole('heading', {name: 'Seu dia, com intenção.', exact: true})).toBeVisible();
 }
 async function touchTargets(page: Page) {
-  const small = await page.locator('button:visible').evaluateAll(buttons => buttons.flatMap(button => {
+  // Select and measure in one browser turn: React may replace a previously
+  // selected button between locator resolution and evaluation.
+  const small = await page.evaluate(() => Array.from(document.querySelectorAll('button')).flatMap(button => {
+    if (!button.getClientRects().length || getComputedStyle(button).visibility === 'hidden') return [];
     const rect = button.getBoundingClientRect();
     return rect.width < 43.9 || rect.height < 43.9 ? [{label: button.getAttribute('aria-label') || button.textContent, width: rect.width, height: rect.height}] : [];
   }));
@@ -160,12 +163,14 @@ test('lembretes persistem por conta no aparelho e podem ser desligados', async (
   }
   await menu();
   await page.getByRole('button', {name: 'Ativar lembretes', exact: true}).click();
+  await expect(page.getByText('Lembretes ativos enquanto o Ritmo estiver aberto neste aparelho.', {exact: true})).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', {name: 'Seu dia, com intenção.', exact: true})).toBeVisible();
   await menu();
   const off = page.getByRole('button', {name: /^Lembretes ativos(?: · desligar)?$/});
   await expect(off).toHaveAttribute('aria-pressed', 'true');
   await off.click();
+  await expect(page.getByText('Lembretes desligados neste aparelho.', {exact: true})).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', {name: 'Seu dia, com intenção.', exact: true})).toBeVisible();
   await menu();
