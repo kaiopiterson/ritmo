@@ -23,7 +23,10 @@ async function signup(page: Page) {
   await expect(page.getByRole('heading', {name: 'Seu dia, com intenção.', exact: true})).toBeVisible();
 }
 async function touchTargets(page: Page) {
-  const small = await page.locator('button:visible').evaluateAll(buttons => buttons.flatMap(button => {
+  // Select and measure in one browser turn: React may replace a previously
+  // selected button between locator resolution and evaluation.
+  const small = await page.evaluate(() => Array.from(document.querySelectorAll('button')).flatMap(button => {
+    if (!button.getClientRects().length || getComputedStyle(button).visibility === 'hidden') return [];
     const rect = button.getBoundingClientRect();
     return rect.width < 43.9 || rect.height < 43.9 ? [{label: button.getAttribute('aria-label') || button.textContent, width: rect.width, height: rect.height}] : [];
   }));
@@ -86,8 +89,10 @@ test('cadastro, atividade e foco exigem escolha explícita e sobrevivem à recar
   await touchTargets(page);
   await page.reload();
   expect((await state(page)).timer.ends_at).toBe(started.timer.ends_at);
-  await page.getByRole('button', {name: 'Pausar sessão', exact: true}).click();
-  await expect(page.getByRole('button', {name: 'Continuar sessão', exact: true})).toBeVisible();
+  // Reload returns to Meu dia: the focus card replaces the floating controls.
+  await expect(page.getByRole('region', {name: 'Sessão em andamento'})).toBeHidden();
+  await page.getByRole('button', {name: 'Pausar', exact: true}).click();
+  await expect(page.getByRole('button', {name: 'Continuar', exact: true})).toBeVisible();
   expect((await state(page)).timer.running).toBe(false);
   const complete = page.getByRole('button', {name: 'Concluir Ler um capítulo', exact: true});
   await complete.click();
@@ -98,6 +103,86 @@ test('cadastro, atividade e foco exigem escolha explícita e sobrevivem à recar
   await complete.click();
   await proposal.getByRole('button', {name: 'Confirmar alterações'}).click();
   await expect.poll(async () => (await state(page)).tasks[0].status).toBe('done');
+});
+
+test('encerrar permite desfazer e falso início preserva atividade sem impor pausa', async ({page}, testInfo) => {
+  await signup(page);
+  await page.getByRole('button', {name: 'Nova atividade', exact: true}).click();
+  const form = page.getByRole('dialog', {name: 'Uma nova atividade', exact: true});
+  await form.getByLabel('O que você quer fazer?').fill('Experimento de foco');
+  await form.getByRole('button', {name: 'Adicionar atividade'}).click();
+  await page.getByRole('button', {name: 'Começar a focar', exact: true}).click();
+  await page.getByRole('button', {name: 'Confirmar alterações', exact: true}).click();
+  await expect(page).toHaveTitle(/\d+:\d{2} · Foco · Ritmo/);
+  await expect(page.getByRole('region', {name: 'Sessão em andamento'})).toBeHidden();
+  await page.getByRole('button', {name: 'Encerrar timer e salvar tempo', exact: true}).click();
+  await expect(page.getByRole('button', {name: 'Desfazer', exact: true})).toBeVisible();
+  expect((await state(page)).timer.running).toBe(true);
+  await page.screenshot({path: testInfo.outputPath('timer-desfazer.png')});
+  await page.getByRole('button', {name: 'Desfazer', exact: true}).click();
+  await expect(page.getByRole('button', {name: 'Desfazer', exact: true})).toBeHidden();
+  expect((await state(page)).timer.running).toBe(true);
+  await page.getByRole('button', {name: 'Encerrar timer e salvar tempo', exact: true}).click();
+  await expect.poll(async () => (await state(page)).timer.phase, {timeout: 12000}).toBe('idle');
+  const result = await state(page);
+  expect(result.focus_recovery_until).toBe(0);
+  expect(result.tasks[0].status).toBe('pending');
+  await expect(page).not.toHaveTitle(/ · Foco · /);
+});
+
+test('sair da conta cancela encerramento pendente e conserva o foco no servidor', async ({page}) => {
+  await signup(page);
+  const email = (await state(page)).user.email;
+  await page.getByRole('button', {name: 'Nova atividade', exact: true}).click();
+  const form = page.getByRole('dialog', {name: 'Uma nova atividade', exact: true});
+  await form.getByLabel('O que você quer fazer?').fill('Foco que continua após sair');
+  await form.getByRole('button', {name: 'Adicionar atividade'}).click();
+  await page.getByRole('button', {name: 'Começar a focar', exact: true}).click();
+  await page.getByRole('button', {name: 'Confirmar alterações', exact: true}).click();
+  await expect.poll(async () => (await state(page)).timer.running).toBe(true);
+  const started = await state(page);
+  await page.getByRole('button', {name: 'Encerrar timer e salvar tempo', exact: true}).click();
+  const menu = page.getByRole('button', {name: 'Abrir menu', exact: true});
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole('button', {name: 'Sair', exact: true}).click();
+  await expect(page.getByRole('heading', {name: 'Bom ter você por aqui.', exact: true})).toBeVisible();
+  await page.waitForTimeout(7000); // Must outlast the pending six-second stop.
+  await expect(page.locator('.auth-error')).toBeHidden();
+  expect((await page.request.post('/api/auth/login', {headers, data: {email, password: 'senha-sintetica-de-teste-123'}})).status()).toBe(200);
+  const after = await state(page);
+  expect(after.timer.running).toBe(true);
+  expect(after.timer.ends_at).toBe(started.timer.ends_at);
+});
+
+test('lembretes persistem por conta no aparelho e podem ser desligados', async ({page, context}) => {
+  await context.grantPermissions(['notifications'], {origin: 'http://127.0.0.1:4173'});
+  await signup(page);
+  async function menu() {
+    const trigger = page.getByRole('button', {name: 'Abrir menu', exact: true});
+    if (await trigger.isVisible()) await trigger.click();
+  }
+  await menu();
+  await page.getByRole('button', {name: 'Ativar lembretes', exact: true}).click();
+  await expect(page.getByText('Lembretes ativos enquanto o Ritmo estiver aberto neste aparelho.', {exact: true})).toBeVisible();
+  const savedChoice = () => page.evaluate(() => ({
+    permission: Notification.permission,
+    preferences: Object.entries(localStorage).filter(([key]) => key.startsWith('ritmo:lembretes:')),
+  }));
+  const beforeReload = await savedChoice();
+  expect(beforeReload.permission).toBe('granted');
+  expect(beforeReload.preferences.map(([, value]) => value)).toEqual(['on']);
+  await page.reload();
+  await expect(page.getByRole('heading', {name: 'Seu dia, com intenção.', exact: true})).toBeVisible();
+  expect(await savedChoice()).toEqual(beforeReload);
+  await menu();
+  const off = page.getByRole('button', {name: /^Lembretes ativos(?: · desligar)?$/});
+  await expect(off).toHaveAttribute('aria-pressed', 'true');
+  await off.click();
+  await expect(page.getByText('Lembretes desligados neste aparelho.', {exact: true})).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', {name: 'Seu dia, com intenção.', exact: true})).toBeVisible();
+  await menu();
+  await expect(page.getByRole('button', {name: 'Ativar lembretes', exact: true})).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('proposta da IA só registra após revisar, persiste e não inicia foco', async ({page}) => {

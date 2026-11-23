@@ -333,3 +333,25 @@ class ConversationTranscriptReview(SQLModel, table=True):
     user_id: str = Field(primary_key=True, foreign_key='user.id')
     transcript_version: int
     reviewed_at: float = Field(default_factory=time.time)
+
+
+class PushSubscription(SQLModel, table=True):
+    """Browser push endpoint for one device. Keys are public subscription material, not secrets."""
+    id: str = Field(default_factory=uid, primary_key=True)
+    user_id: str = Field(index=True, foreign_key='user.id')
+    endpoint: str = Field(unique=True, max_length=1024)
+    p256dh: str = Field(max_length=128)
+    auth: str = Field(max_length=64)
+    created_at: float = Field(default_factory=time.time)
+    last_success_at: float | None = None
+    failures: int = 0
+
+
+class PushEvent(SQLModel, table=True):
+    """Outbox of reminder events; the key makes each reminder idempotent."""
+    key: str = Field(primary_key=True, max_length=200)
+    user_id: str = Field(index=True, foreign_key='user.id')
+    kind: str = Field(max_length=40)
+    event_at: float = Field(index=True)
+    created_at: float = Field(default_factory=time.time)
+    sent_at: float | None = Field(default=None, index=True)

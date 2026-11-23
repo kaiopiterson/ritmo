@@ -13,7 +13,9 @@ export default defineConfig({
     reducedMotion: 'reduce',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ? {executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE} : {},
+    // Full Chromium's new headless mode preserves notification permissions.
+    // Headless Shell can report requestPermission=granted but permission=denied.
+    launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ? {executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE} : {channel: 'chromium'},
   },
   projects: [
     {name: 'android', use: {...devices['Pixel 7']}},

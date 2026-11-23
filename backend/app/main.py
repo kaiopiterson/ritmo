@@ -35,6 +35,7 @@ from .assistant_context import get_profile, build_context, DEFAULT_GOAL, DEFAULT
 from .assistant_errors import explain, ConnectionNotConfigured, CredentialUnavailable
 from .credential_vault import encrypt_key, decrypt_key
 from . import account_terms
+from . import push
 from . import assistant_registration
 from . import focus_policy
 from . import assistant_surfaces
@@ -55,13 +56,15 @@ async def lifespan(app):
     from .audio_maintenance import maintain
     task = asyncio.create_task(maintain(engine)) if (os.getenv('AUDIO_CAPTURE_ENABLED', '').lower() == 'true'
         or os.getenv('AUDIO_MAINTENANCE_ENABLED', '').lower() == 'true') else None
+    reminders = asyncio.create_task(push.maintain(lambda: engine)) if push.enabled() else None
     try:
         yield
     finally:
-        if task:
-            task.cancel()
-            with suppress(asyncio.CancelledError):
-                await task
+        for running in (task, reminders):
+            if running:
+                running.cancel()
+                with suppress(asyncio.CancelledError):
+                    await running
 
 
 app = FastAPI(title='Ritmo · API de rotinas', lifespan=lifespan, docs_url=None, redoc_url=None)
@@ -156,6 +159,9 @@ def throttle(key, limit):
         if len(q) >= limit:
             raise HTTPException(429, 'Muitas tentativas. Aguarde 10 minutos.')
         q.append(now)
+
+
+app.include_router(push.create_router(db_session, current_user, throttle))
 
 
 class Credentials(BaseModel):
@@ -434,12 +440,14 @@ def reconcile(db, timer):
         log_focus(db, timer, timer.elapsed + max(0, end - timer.started_at), end)
         task = db.get(Task, timer.task_id)
         focus_policy.recover(db,timer.user_id,end,task.break_minutes if task else 5)
+        push.enqueue(db, timer.user_id, f'focus_end:{timer.cycle_id}', 'focus_end', end)
         timer.phase = 'break'
         timer.elapsed = 0
         timer.started_at = end
         timer.ends_at = end + max(5,task.break_minutes if task else 5) * 60
         timer.remaining = max(5,task.break_minutes if task else 5) * 60
     if timer.phase == 'break' and now >= timer.ends_at:
+        push.enqueue(db, timer.user_id, f'break_end:{timer.cycle_id}', 'break_end', timer.ends_at)
         timer.phase = 'ready'
         timer.running = False
         timer.started_at = None
@@ -454,7 +462,8 @@ def stop_timer(db, timer):
     if timer.phase == 'focus':
         seconds = timer.elapsed + (max(0, now - timer.started_at) if timer.running else 0)
         log_focus(db, timer, seconds, now)
-        if seconds>0:
+        # A start abandoned within the grace period (often a mis-tap) does not impose recovery.
+        if seconds>=focus_policy.SHORT_FOCUS_GRACE_SECONDS:
             task=db.get(Task,timer.task_id)
             focus_policy.recover(db,timer.user_id,now,task.break_minutes if task else 5)
     timer.phase = 'idle'

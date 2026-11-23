@@ -128,3 +128,20 @@ summary { min-height: 44px; padding-block: 10px; }
   .session-continuity { left: 12px; right: 12px; width: auto; transform: none; }
   .recording-strip { left: 12px; right: 12px; width: auto; max-width: none; }
 }
+
+/* Timer: encerrar com texto e desfazer, mini-timer, avisos e barra de sessão sem cobrir conteúdo */
+.focus-stop{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-width:44px;min-height:44px;padding:0 12px;font-size:11px;font-weight:550}
+.mini-timer-open{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:#ddebba;border-color:#ffffff30;background:transparent;font-size:11px}
+.undo-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:110;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;width:max-content;max-width:calc(100% - 24px);background:#fcfef8;border:1px solid #afc299;box-shadow:0 5px 28px #173b2933;border-radius:13px;padding:10px 14px;font-size:12px;color:#2f4a38}
+.undo-toast button{min-height:44px;display:inline-flex;align-items:center;gap:6px}
+.field-hint{display:block;margin-top:6px;font-size:11px;color:#6f8064}
+.field-hint:empty{display:none}
+.session-awake{min-height:44px;cursor:pointer}
+.session-awake input{width:20px;height:20px}
+body:has(.session-continuity) .page-content{padding-bottom:150px}
+@media(max-width:520px){.task-row{flex-wrap:wrap}
+.row-actions{max-width:none;width:100%;justify-content:flex-end;gap:4px}
+.row-actions .icon-button{min-width:44px;min-height:44px}
+.undo-toast{bottom:12px;font-size:11px}}
+.mini-timer-open{white-space:nowrap}
+@media(max-width:760px){.mini-timer-open{display:none}}
