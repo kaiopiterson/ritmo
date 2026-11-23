@@ -3,6 +3,17 @@ import {test, expect, type Page} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 
 const headers = {Origin: 'http://127.0.0.1:4173', 'X-Ritmo-Client': 'web'};
+test('identificação pública de versão é mínima e não fica em cache', async ({page}) => {
+  for (const [path, service] of [['/version', 'web'], ['/api/version', 'api']]) {
+    const response = await page.request.get(path);
+    expect(response.status()).toBe(200);
+    expect(response.headers()['cache-control']).toContain('no-store');
+    const value = await response.json();
+    expect(Object.keys(value).sort()).toEqual(['revision', 'service']);
+    expect(value.service).toBe(service);
+    expect(value.revision).toMatch(/^(?:[a-f0-9]{40}|unknown)$/);
+  }
+});
 const microphoneCalls = new WeakMap<Page, number>();
 const pageErrors = new WeakMap<Page, string[]>();
 async function openProjectForActivity(page: Page) {

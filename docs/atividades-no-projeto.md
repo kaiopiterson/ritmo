@@ -39,6 +39,6 @@ O Compose de QA usa rede interna e PostgreSQL em tmpfs; o encerramento descarta 
 
 ## Publicação e retorno
 
-A entrega está preparada numa branch própria. Antes de publicar: backup privado integral do banco e chaves, conferir captura ativa, construir API/web, aplicar somente esses serviços e conferir a migração 12, login, registros anteriores e criação pelo endereço público. Nenhuma alteração de portas, volumes de produção ou túnel é necessária. Não há novo serviço pago ou chamada externa para salvar atividades.
+A entrega foi publicada para teste a partir de `e5807fc` e integrada na main pelo PR #6 em `cf39777`. Migração 12 e fluxo público foram conferidos, incluindo repetição sem duplicação e ausência de início automático. Antes de novas publicações: backup privado integral do banco e chaves, conferir captura ativa, construir API/web, aplicar somente esses serviços e conferir login, registros anteriores e o fluxo pelo endereço público. Nenhuma alteração de portas, volumes de produção ou túnel é necessária. Não há novo serviço pago ou chamada externa para salvar atividades.
 
 O frontend depende da nova rota: publicar a API antes/junto com web. O backend anterior ignora a tabela adicional, permitindo retorno das imagens sem apagar registros. Preservar o banco durante o retorno; não remover a tabela ou editar a numeração da migração em produção. Remoções futuras de conta/projeto precisam considerar os recibos vinculados, assim como as demais tabelas pessoais.

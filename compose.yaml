@@ -16,7 +16,10 @@ services:
       retries: 15
     restart: unless-stopped
   api:
-    build: ./backend
+    build:
+      context: ./backend
+      args:
+        RITMO_REVISION: ${RITMO_REVISION:-unknown}
     env_file:
       - path: .env.groq
         required: false
@@ -48,7 +51,10 @@ services:
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
   web:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        RITMO_REVISION: ${RITMO_REVISION:-unknown}
     environment:
       API_URL: http://api:8000
       HOSTNAME: 0.0.0.0
@@ -65,7 +71,7 @@ services:
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
   tunnel:
-    image: cloudflare/cloudflared:2026.11.0
+    image: cloudflare/cloudflared:2026.11.1
     profiles: [external]
     command: [--no-autoupdate, --config, /etc/cloudflared/config.yml, tunnel, run]
     volumes:

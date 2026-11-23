@@ -1,10 +1,16 @@
 # Validação do MVP — 16/11/2026
 
-## Atividade criada dentro do projeto — entrega preparada
+## Identificação e alinhamento — entrega preparada em 23/11/2026
+
+Auditoria inicial: PR #6 publicado em `e5807fc`, integrado após autorização em `cf39777`, com árvore idêntica. Comparados os 24 arquivos Python da API com a fonte normalizando CRLF/LF. Migração 12 confirmada e serviços saudáveis. Preservado o ajuste local de Cloudflare para `2026.11.1`, já presente no ambiente; nenhum conector foi reiniciado.
+
+Identificação mínima de API/web, etiquetas OCI e auditoria somente leitura implementadas. Build/TypeScript e 40 testes de navegador aprovados localmente em uma execução; suíte de 281 testes de backend aprovada antes de acrescentar um caso adicional de auditoria vazia, e os 13 casos de identidade/auditoria passaram após esse ajuste. PowerShell validado e checkout sujo corretamente rejeitado pelo identificador de build. Evidências em `test-results/alignment-backend.log`, `alignment-build.log`, `alignment-e2e.log` e `alignment-before.json`. CI remoto e ativação nos serviços são etapas separadas. [Operação e limites](docs/alinhamento-de-versoes.md).
+
+## Atividade criada dentro do projeto — publicada e integrada
 
 269 testes de backend e Ruff aprovados, incluindo nove casos novos de atomicidade, escopo de conta, repetição e conflito. Build/TypeScript aprovados. A suíte completa de navegador passou com **38 casos em uma execução** (Android emulado/desktop, 1.9 minuto), incluindo seis novos casos de criação, cancelamento, resposta perdida após commit e versão desatualizada. Sem chamadas externas à IA ou abertura de microfone. Evidências privadas: `test-results/project-task-backend-full.log`, `project-task-e2e-full.log`, `project-task-build.log` e capturas em `e2e/test-results/`.
 
-PostgreSQL 17 temporário validou a migração 11→12 sem perda de registros, reexecução e duas requisições simultâneas salvando uma atividade, um vínculo e uma próxima ação. Compose independente, rede interna, tmpfs, sem portas/volumes de produção; encerrado após o teste. Evidências em `test-results/project-task-postgres-final.log` e `project-task-postgres-final-cleanup.log`. A tabela de recibos é aditiva e ainda não foi aplicada à produção. CI remoto e publicação são conferidos separadamente. [Escopo e operação](docs/atividades-no-projeto.md).
+PostgreSQL 17 temporário validou a migração 11→12 sem perda de registros, reexecução e duas requisições simultâneas salvando uma atividade, um vínculo e uma próxima ação. Compose independente, rede interna, tmpfs, sem portas/volumes de produção; encerrado após o teste. Evidências em `test-results/project-task-postgres-final.log` e `project-task-postgres-final-cleanup.log`. A tabela aditiva foi aplicada na publicação autorizada, com backup integral e verificação pública. CI remoto aprovado com 269 testes de backend e 38 de navegador; PR #6 integrado em `cf39777`. [Escopo e operação](docs/atividades-no-projeto.md).
 
 ## Menu móvel e instalação sem sobreposição — 22/11/2026
 

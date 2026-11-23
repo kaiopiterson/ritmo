@@ -11,6 +11,9 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
+ARG RITMO_REVISION=unknown
+ENV RITMO_REVISION=${RITMO_REVISION}
+LABEL org.opencontainers.image.revision=${RITMO_REVISION}
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]

@@ -36,6 +36,7 @@ from .assistant_errors import explain, ConnectionNotConfigured, CredentialUnavai
 from .credential_vault import encrypt_key, decrypt_key
 from . import account_terms
 from . import push
+from . import release
 from . import assistant_registration
 from . import focus_policy
 from . import assistant_surfaces
@@ -162,6 +163,7 @@ def throttle(key, limit):
 
 
 app.include_router(push.create_router(db_session, current_user, throttle))
+app.include_router(release.router)
 
 
 class Credentials(BaseModel):

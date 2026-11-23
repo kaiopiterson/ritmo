@@ -47,7 +47,7 @@ Entrega real de push em aparelho físico (Android, iPhone instalado, Windows), p
 
 ## Revisão para publicação de teste antes do merge
 
-A publicação usa a branch `feat/ux-timer-alertas`; a `main` permanece intacta. O endereço de teste é o endereço habitual do Ritmo, portanto a versão fica visível aos usuários dessa instância. Migração 11 aditiva, backup integral privado antes da atualização e imagens de retorno preparadas a partir da `main`. A reversão da aplicação não exige apagar as novas tabelas.
+A publicação de teste usou a branch `feat/ux-timer-alertas` antes do merge. Após aceite, o PR #5 foi integrado na main em `4c08ad0`. O endereço de teste foi o endereço habitual do Ritmo, visível aos usuários dessa instância. Migração 11 aditiva, backup integral privado antes da atualização e imagens de retorno preparadas a partir da main anterior. A reversão da aplicação não exige apagar as novas tabelas.
 
 Na revisão, foi acrescentada validação do ponto P-256 da inscrição: uma chave com tamanho/prefixo corretos, mas fora da curva, agora recebe 400 antes de ser salva e não pode interromper a fila durante a cifragem. Teste de regressão incluído; 260 testes de backend aprovados, com Ruff. Os testes de navegador acompanham a barra que agora fica oculta quando o cartão está visível e acrescentam cenários de encerramento com Desfazer, falso início e lembretes persistidos/desligados.
 

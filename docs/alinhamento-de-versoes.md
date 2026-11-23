@@ -1,0 +1,44 @@
+# Repositório e ambiente alinhados
+
+## Conferência de 23/11/2026
+
+O ambiente executava `e5807fc` (criação de atividade no projeto, migração 12), enquanto a main estava em `4c08ad0`. O PR #6 estava aberto. Após aprovação explícita, foi integrado em `cf39777`, com árvore idêntica à versão publicada. Os 24 arquivos Python da API foram comparados com a fonte, sem divergências, normalizando CRLF/LF. API/web e banco estavam saudáveis.
+
+O Compose tinha uma mudança local sem commit, Cloudflare `2026.11.0` → `2026.11.1`, já aplicada no contêiner. Foi preservada na entrega de alinhamento, sem reiniciar o conector nem alterar suas rotas.
+
+## Identificação de build
+
+API e web recebem `RITMO_REVISION` no build, registram o SHA na etiqueta OCI `org.opencontainers.image.revision` e o retornam em `/api/version` e `/version`. As respostas trazem apenas serviço/revisão, sem autenticação ou dados pessoais, com `Cache-Control: no-store`.
+
+O identificador é o commit fonte da imagem, preservado nos reinícios. Sem argumento ou com formato inválido, a resposta é `unknown`. Não é atestado criptográfico do conteúdo: depende de construir a fonte limpa, preservar o artefato e conferir o CI.
+
+```powershell
+# Checkout limpo, testes aprovados e publicação autorizada:
+& ./scripts/identificar-versao.ps1
+docker compose build api web
+# Backup e conferência de captura antes de atualizar:
+docker compose --profile external up -d --no-deps --wait api web
+```
+
+O script define o identificador somente no processo atual. Nenhuma chave ou variável global do Windows é modificada. `start.ps1` também o utiliza. A recuperação apenas inicia contêineres existentes: não faz rebuild e preserva a identidade publicada. Downloads sem Git continuam disponíveis como `unknown`.
+
+## Auditoria somente leitura
+
+```powershell
+python scripts/verificar-alinhamento.py --main SHA_COMPLETO_CONFIRMADO_NO_GITHUB
+```
+
+O esperado é o HEAD local; `--expected SHA` permite conferir uma versão publicada enquanto se trabalha em outra branch. A URL padrão é `https://ritmo.cortexlab.software`. São consultados os dois endpoints e somente os campos de identidade/saúde de API/web, sem credenciais, alterações de arquivos ou reinícios.
+
+Sem `--main`, usa `origin/main` do clone e informa que é cache. O script não consulta o GitHub; confirme a referência pelo conector/cliente Git para uma leitura atual.
+
+| Estado | Significado |
+| --- | --- |
+| `aligned` | Esperado, main, API/web e imagens correspondem; checkout limpo e serviços saudáveis. |
+| `pending_merge` | Publicação corresponde à fonte esperada, mas a main tem outra árvore. |
+| `unidentified` | Falta identificação de versão em alguma resposta/imagem. |
+| `divergent` | Fonte diferente, checkout sujo ou serviço indisponível/não saudável. |
+
+Somente `aligned` retorna código 0. Um merge com árvore idêntica é aceito sem rebuild desnecessário. O clone precisa conter os commits comparados para comprovar essa equivalência. Versões antigas sem os endpoints não são consideradas alinhadas por suposição.
+
+Esta entrega não migra banco, troca chaves, altera portas/redes ou recria túneis. A identificação dos serviços existentes exige uma publicação de API/web. O roteiro em `AGENTS.md` mantém a conferência antes dos próximos incrementos.

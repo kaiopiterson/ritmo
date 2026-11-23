@@ -1,14 +1,16 @@
 # Estado atual do Ritmo
 
-Referência: 22/11/2026. Acesso: https://ritmo.cortexlab.software. Repositório: https://github.com/kaiopiterson/ritmo.
+Referência: 23/11/2026. Acesso: https://ritmo.cortexlab.software. Repositório: https://github.com/kaiopiterson/ritmo.
+
+Conferência que motivou a entrega de alinhamento: PR #6 integrado na main em `cf39777`, com árvore idêntica à fonte `e5807fc` já publicada. API/web saudáveis, migração 12 e arquivos Python da API conferidos. Conector já aplicado em `2026.11.1`; o ajuste local de Compose foi preservado. A identificação de build e a auditoria permitem verificar o estado efetivo das imagens nas próximas publicações, sem depender deste retrato histórico. [Consulta atual, estado confirmado e limites](alinhamento-de-versoes.md).
 
 Revisão de UX: próxima atividade visível antes de iniciar, escolha local sem mudar agenda, métricas em segundo plano, retomada contextual de projeto/conversa, estados vazios específicos e recuperação de sincronização preservando formulários. Reduzida a repetição do assistente e incluída a próxima ação nos cards de projeto. [Decisões, critérios e limites da revisão](revisao-ux.md).
 
-Próxima entrega preparada na branch `feat/project-task-creation`: criar atividade dentro do projeto, com vínculo atômico e opção explícita de próxima ação, reutilizando o formulário e o plano de foco/pausa. Proteção contra repetição após perda de resposta, conflito entre dispositivos e acesso entre contas. Requer migração aditiva 12 antes da publicação; ainda não altera a instância em produção. [Escopo, testes e implantação](atividades-no-projeto.md).
+Criação de atividade dentro do projeto publicada e integrada: vínculo atômico e opção explícita de próxima ação, reutilizando o formulário e o plano de foco/pausa. Proteção contra repetição após perda de resposta, conflito entre dispositivos e acesso entre contas. Migração aditiva 12 aplicada; validação remota com 269 testes de backend e 38 de navegador. [Escopo, testes e implantação](atividades-no-projeto.md).
 
 Lembretes/timer já integrados: escolha por conta no aparelho, push opcional, título com contagem, mini-timer onde suportado, encerramento com seis segundos para Desfazer e falso início inferior a dois minutos sem impor pausa. Migração 11 e configuração VAPID privada preservada. CI da entrega aprovado com 260 testes de backend e 32 de navegador; recebimento de push em dispositivo físico depende de validação específica. [Operação e limites](lembretes-e-timer.md).
 
-Uso no celular: menu com nomes e propósitos das sete áreas, conteúdo em toda a largura e instalação nos controles da conta/tela de acesso, sem botão flutuante. Áreas de toque de 44 × 44, dicas de teclado/preenchimento automático e confirmações com foco seguro e cancelamento. Suíte ampliada para 26 casos de navegador nos fluxos principais (Android emulado e desktop), usando somente base temporária e IA simulada. Sem nova migração, permissão ou serviço de produção. [Detalhes e limites](uso-no-celular.md).
+Uso no celular: menu com nomes e propósitos das sete áreas, conteúdo em toda a largura e instalação nos controles da conta/tela de acesso, sem botão flutuante. Áreas de toque de 44 × 44, dicas de teclado/preenchimento automático e confirmações com foco seguro e cancelamento. Os fluxos permanecem no CI com base temporária e IA simulada. Validação física com TalkBack e notificações continua separada da emulação. [Detalhes e limites](uso-no-celular.md).
 
 Revisão complementar: limitação de login por e-mail normalizado e assistente por conta, tetos globais deliberados para proteção, um worker explícito e CI de correção/build. 235 testes Windows/Linux aprovados. Sem nova migração; proposta de isolamento de rede separada e não aplicada. [Escopo, divergências da análise e backlog](analise/resposta-codex.md).
 
