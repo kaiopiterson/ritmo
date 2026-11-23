@@ -37,6 +37,7 @@ from .credential_vault import encrypt_key, decrypt_key
 from . import account_terms
 from . import push
 from . import release
+from . import google_auth
 from . import assistant_registration
 from . import focus_policy
 from . import assistant_surfaces
@@ -181,12 +182,12 @@ class Credentials(BaseModel):
         return value
 
 
-def login_cookie(db, user, response):
+def login_cookie(db, user, response, auth_provider='password'):
     token = secrets.token_urlsafe(48)
     now = time.time()
     for expired in db.exec(select(LoginSession).where(LoginSession.expires < now)).all():
         db.delete(expired)
-    db.add(LoginSession(id=hashlib.sha256(token.encode()).hexdigest(), user_id=user.id, expires=now + 7 * 86400))
+    db.add(LoginSession(id=hashlib.sha256(token.encode()).hexdigest(), user_id=user.id, expires=now + 7 * 86400, auth_provider=auth_provider))
     response.set_cookie('ritmo_session', token, httponly=True, secure=os.getenv('COOKIE_SECURE', 'false').lower() == 'true', samesite='strict', max_age=7 * 86400, path='/')
 
 
@@ -207,6 +208,7 @@ def register(body: Credentials, request: Request, response: Response, db: DB):
     db.add(Timer(user_id=user.id))
     account_terms.accept(db, user, body.accept_terms_version)
     login_cookie(db, user, response)
+    google_auth.clear_cookie(response)
     db.commit()
     return {'name': user.name}
 
@@ -232,10 +234,11 @@ def login(body: Credentials, request: Request, response: Response, db: DB):
     throttle(('login-global',), 300)
     throttle(('login-email', hashlib.sha256(body.email.encode()).hexdigest()), 10)
     user = db.exec(select(User).where(User.email == body.email)).first()
-    valid = passwords.verify(body.password, user.password if user else DUMMY_HASH)
-    if not user or not valid:
+    valid = passwords.verify(body.password, user.password if user and user.password_login_enabled else DUMMY_HASH)
+    if not user or not user.password_login_enabled or not valid:
         raise HTTPException(401, 'E-mail ou senha incorretos')
     login_cookie(db, user, response)
+    google_auth.clear_cookie(response)
     db.commit()
     return {'name': user.name}
 
@@ -246,8 +249,12 @@ def logout(request: Request, response: Response, db: DB, user: Account):
     if record:
         db.delete(record)
     response.delete_cookie('ritmo_session', path='/')
+    google_auth.clear_cookie(response)
     db.commit()
     return {'ok': True}
+
+
+app.include_router(google_auth.create_router(db_session, current_user, login_cookie, passwords, DUMMY_HASH, throttle))
 
 
 class CategoryIn(BaseModel):

@@ -27,7 +27,7 @@ with TestClient(main.app, headers=headers) as a:
     migrate(main.engine)
     with Session(main.engine) as db:
         assert len(db.exec(select(Task)).all()) == 1
-        assert len(db.exec(select(SchemaMigration)).all()) == 12
+        assert len(db.exec(select(SchemaMigration)).all()) == 13
     body = {'title': 'Criar uma vez', 'request_id': str(uuid4()), 'expected_project_version': 0,
             'as_next_action': True, 'minutes': 120, 'break_minutes': 5}
     b = TestClient(main.app, headers=headers)
@@ -51,4 +51,4 @@ with TestClient(main.app, headers=headers) as a:
     with Session(main.engine) as db:
         assert len(db.exec(select(ProjectTaskCreation)).all()) == 1
     b.close()
-print('PostgreSQL: migration 11 to 12 preserved existing data; concurrent retry saved one task, link and next action.')
+print('PostgreSQL: migration 11 to 13 preserved existing data; concurrent retry saved one task, link and next action.')

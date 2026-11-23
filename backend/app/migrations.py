@@ -9,6 +9,7 @@ from .models import ConversationAudioConsent, ConversationAudioEvent
 from .models import ConversationRecording, ConversationAudioBlock, ConversationAudioGap, AudioStorageQuota
 from .models import ConversationTranscript, ConversationTranscriptReview, AccountTerms, FocusRecovery
 from .models import PushSubscription, PushEvent, ProjectTaskCreation
+from .models import GoogleIdentity, GoogleAuthFlow
 
 
 def migrate(engine):
@@ -19,7 +20,7 @@ def migrate(engine):
     audio = [ConversationAudioConsent.__table__, ConversationAudioEvent.__table__]
     storage = [ConversationRecording.__table__, ConversationAudioBlock.__table__, ConversationAudioGap.__table__, AudioStorageQuota.__table__]
     transcripts = [ConversationTranscript.__table__, ConversationTranscriptReview.__table__]
-    controlled = {table.name for table in additions + growth + conversations + access + audio + storage + transcripts + [AccountTerms.__table__,FocusRecovery.__table__,PushSubscription.__table__,PushEvent.__table__,ProjectTaskCreation.__table__]} | {SchemaMigration.__tablename__}
+    controlled = {table.name for table in additions + growth + conversations + access + audio + storage + transcripts + [AccountTerms.__table__,FocusRecovery.__table__,PushSubscription.__table__,PushEvent.__table__,ProjectTaskCreation.__table__,GoogleIdentity.__table__,GoogleAuthFlow.__table__]} | {SchemaMigration.__tablename__}
     with engine.begin() as connection:
         if engine.dialect.name == 'postgresql':
             connection.execute(text('SELECT pg_advisory_xact_lock(734821907)'))
@@ -75,6 +76,14 @@ def migrate(engine):
         if connection.execute(select(SchemaMigration.version).where(SchemaMigration.version == 12)).first() is None:
             ProjectTaskCreation.__table__.create(connection,checkfirst=True)
             connection.execute(insert(SchemaMigration).values(version=12,applied_at=time.time()))
+        if connection.execute(select(SchemaMigration.version).where(SchemaMigration.version == 13)).first() is None:
+            if 'password_login_enabled' not in {c['name'] for c in inspect(connection).get_columns('user')}:
+                connection.execute(text('ALTER TABLE "user" ADD COLUMN password_login_enabled BOOLEAN NOT NULL DEFAULT TRUE'))
+            if 'auth_provider' not in {c['name'] for c in inspect(connection).get_columns('loginsession')}:
+                connection.execute(text("ALTER TABLE loginsession ADD COLUMN auth_provider VARCHAR NOT NULL DEFAULT 'password'"))
+            GoogleIdentity.__table__.create(connection,checkfirst=True)
+            GoogleAuthFlow.__table__.create(connection,checkfirst=True)
+            connection.execute(insert(SchemaMigration).values(version=13,applied_at=time.time()))
         # Privacy-preserving dumps omit audio payloads, metadata and its quota.
         # A restored ledger still needs an empty quota row to start fresh.
         if connection.execute(select(AudioStorageQuota.id).where(AudioStorageQuota.id == 1)).first() is None:

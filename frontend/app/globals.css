@@ -103,6 +103,12 @@ summary { min-height: 44px; padding-block: 10px; }
 
 /* Named mobile navigation; installation stays in normal controls, never over content. */
 .mobile-menu-trigger { display: none; }
+.google-access { margin: 20px 0; }
+.google-signin { width: 100%; min-height: 44px; background: white; color: #263d32; border: 1px solid #a6b3a2; border-radius: 8px; padding: 12px 18px; font-weight: 600; }
+.google-access p { font-size: 12px; line-height: 1.6; margin: 10px 0; }
+.auth-alternative { display: block; margin: 18px 0 8px; font-size: 12px; color: #60715d; text-align: center; }
+.policy-page { max-width: 760px; margin: 32px auto; padding: 24px; line-height: 1.8; }
+.policy-page h1, .policy-page h2 { margin: 20px 0 12px; }
 .modal label.project-next-choice { display: flex; flex-direction: row; align-items: flex-start; gap: 12px; min-height: 44px; padding: 10px 0; }
 .project-next-choice input { width: 22px; height: 22px; flex: 0 0 22px; margin-top: 2px; }
 .project-next-choice small { font-weight: 400; line-height: 1.5; }

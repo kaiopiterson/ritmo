@@ -4,10 +4,10 @@ import {useEffect,useState} from 'react';
 export type AccountTerms={version:number;accepted:boolean;terms:string[]};
 export function TermsText({terms}:{terms:string[]}){return <details><summary>Termos de uso e privacidade</summary><ul className="audio-policy-terms">{terms.map(term=><li key={term}>{term}</li>)}</ul></details>;}
 
-export function SignupTerms(){
+export function SignupTerms({onChange}:{onChange?:(version:number|null)=>void}={}){
   const [policy,setPolicy]=useState<AccountTerms|null>(null);
   useEffect(()=>{let alive=true;void fetch('/api/terms',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error();return r.json();}).then(value=>{if(alive)setPolicy(value);}).catch(()=>{});return()=>{alive=false;};},[]);
-  return <div>{policy?<><TermsText terms={policy.terms}/><label className="sharing-consent"><input name="accept_terms_version" value={policy.version} type="checkbox" required/>Li e aceito os termos de uso e privacidade do Ritmo.</label></>:<p role="status">Carregando os termos. Aguarde antes de criar a conta.</p>}</div>;
+  return <div>{policy?<><TermsText terms={policy.terms}/><label className="sharing-consent"><input name="accept_terms_version" value={policy.version} type="checkbox" required onChange={e=>onChange?.(e.target.checked?policy.version:null)}/>Li e aceito os termos de uso e privacidade do Ritmo.</label></>:<p role="status">Carregando os termos. Aguarde antes de criar a conta.</p>}</div>;
 }
 
 export function ExistingAccountTerms({policy,busy,error,accept}:{policy:AccountTerms;busy:boolean;error:string;accept:()=>void}){

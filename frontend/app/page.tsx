@@ -5,6 +5,7 @@ import {useConfirmation} from './confirmation';
 import MobileMenu from './mobile-menu';
 import {InstallEntry} from './pwa-install';
 import NextStep from './next-step';
+import AccountAccess, {GoogleAccess} from './google-access';
 import Modal from './modal';
 import TaskForm from './task-form';
 import AssistantRegistration,{type Registration} from './assistant-registration';
@@ -95,6 +96,9 @@ export default function Home() {
   const [message, setMessage] = useState('');
   const [aiConsent, setAiConsent] = useState(false);
   const [assistantSettingsOpen, setAssistantSettingsOpen] = useState(false);
+  const [accountAccessOpen, setAccountAccessOpen] = useState(false);
+  const [googleCompleting, setGoogleCompleting] = useState(false);
+  const googleProcessing = useRef(false);
   const [speak, setSpeak] = useState(false);
   const [listening, setListening] = useState(false);
   const speech = useRef<Speech | null>(null);
@@ -108,7 +112,7 @@ export default function Home() {
   const loggingOut = useRef(false);
 
   const refresh = useCallback(async () => {
-    if (loggingOut.current) return;
+    if (loggingOut.current || googleProcessing.current) return;
     const generation = ++refreshGeneration.current;
     try {
       const value: Data = await api('/state');
@@ -118,6 +122,7 @@ export default function Home() {
       const messages:Chat[]=value.assistant_threads?.[scopeKey]||[];
       if (sessionOwner.current !== value.user.email) {
         cancelConfirmation();
+        setAccountAccessOpen(false);
         setStopAt(null);
         sessionOwner.current = value.user.email;
         setSelectedFocusId(null); setChat(messages); setProjectToOpen(null); setConversationToOpen(null); setAiConsent(false); setAssistantSettingsOpen(false); setProposal(null);
@@ -125,7 +130,7 @@ export default function Home() {
       setData(value); setSyncedAt(value.server_time); setSyncProblem('');
     } catch (e) {
       if (generation !== refreshGeneration.current || loggingOut.current) return;
-      if ((e as Error & { status?: number }).status === 401) { cancelConfirmation(); setStopAt(null); setData(null); }
+      if ((e as Error & { status?: number }).status === 401) { cancelConfirmation(); setAccountAccessOpen(false); setStopAt(null); setData(null); }
       else { setSyncProblem(navigator.onLine?'Não foi possível atualizar seu espaço.':'Você está sem conexão.'); }
     } finally { if (generation === refreshGeneration.current) setLoading(false); }
   }, [cancelConfirmation]);
@@ -135,6 +140,7 @@ export default function Home() {
   useEffect(()=>{if(recorder.active){speech.current?.stop();window.speechSynthesis?.cancel();setSpeak(false);setListening(false);}},[recorder.active?.conversationId]);
 
   async function logout() {
+    setAccountAccessOpen(false);
     cancelConfirmation();
     setStopAt(null);
     loggingOut.current = true;
@@ -158,6 +164,21 @@ export default function Home() {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
   }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const finish = params.get('google_complete') === '1', failure = params.get('google_error');
+    if (!finish && !failure) return;
+    params.delete('google_complete'); params.delete('google_error');
+    window.history.replaceState(null, '', window.location.pathname + (params.size ? '?' + params.toString() : '') + window.location.hash);
+    if (failure) {setError(failure === 'cancelled' ? 'Acesso com Google cancelado. Sua conta e seus dados foram preservados.' : 'Não foi possível validar o acesso com Google. Tente novamente.');return;}
+    googleProcessing.current = true; setGoogleCompleting(true);
+    void (async () => {
+      try {const result = await api('/auth/google/complete', {}); googleProcessing.current = false; await refresh(); if (result.action === 'linked') setAccountAccessOpen(true);}
+      catch (e) {googleProcessing.current = false; setError((e as Error).message); await refresh();}
+      finally {setGoogleCompleting(false);}
+    })();
+  }, [refresh]);
 
   useEffect(() => {
     void refresh();
@@ -271,7 +292,7 @@ export default function Home() {
     recognition.start(); setListening(true);
   }
 
-  if (loading) return <div className="loading"><Brand /><p>Preparando o seu espaço…</p></div>;
+  if (loading || googleCompleting) return <div className="loading"><Brand /><p>Preparando o seu espaço…</p></div>;
   if (!data) return <Auth invitationPending={!!pendingInvitation} error={error} busy={busy} submit={(path, body) => run(async () => { await api(path, body); await refresh(); })} />;
   if (!data.account_terms.accepted) return <ExistingAccountTerms policy={data.account_terms} busy={busy} error={error} accept={()=>void run(async()=>{await api('/account/terms',{version:data.account_terms.version});await refresh();})}/>;
 
@@ -302,11 +323,11 @@ export default function Home() {
       <Brand /><div className="workspace-label">SEU ESPAÇO PESSOAL</div>
       <nav aria-label="Navegação principal">{nav.map(n => <button key={n.id} aria-label={n.label} title={n.label} aria-current={view===n.id?'page':undefined} className={view === n.id ? 'nav-item selected' : 'nav-item'} onClick={() => navigate(n.id)}><n.icon size={19} /><span>{n.label}</span>{n.id === 'overview' && <small>{pending.length}</small>}</button>)}</nav>
       <div className="sidebar-tip"><div className="tip-icon"><Leaf size={23} /></div><h3>Consistência, sem pressa.</h3><p>Pequenos passos também<br />levam você mais longe.</p><span>Um dia de cada vez <ArrowRight size={14} /></span></div>
-      <div className="sidebar-bottom"><InstallEntry className="nav-item"/><button className="nav-item" aria-pressed={reminders.enabled} title={reminders.enabled ? 'Toque para desligar os lembretes neste aparelho' : undefined} onClick={toggleReminders}><Bell size={18} />{reminders.enabled ? 'Lembretes ativos' : 'Ativar lembretes'}</button>{reminders.push === 'on' && <button className="nav-item" onClick={testReminder}><Bell size={18} />Testar aviso</button>}<div className="profile"><span className="avatar">{data.user.name[0].toUpperCase()}</span><div><strong>{data.user.name}</strong><small>Seu espaço, seu ritmo</small></div><button className="icon-button" aria-label="Sair" onClick={() => run(logout)}><LogOut size={17} /></button></div></div>
+      <div className="sidebar-bottom"><InstallEntry className="nav-item"/><button className="nav-item" onClick={()=>setAccountAccessOpen(true)}>Conta e acesso</button><button className="nav-item" aria-pressed={reminders.enabled} title={reminders.enabled ? 'Toque para desligar os lembretes neste aparelho' : undefined} onClick={toggleReminders}><Bell size={18} />{reminders.enabled ? 'Lembretes ativos' : 'Ativar lembretes'}</button>{reminders.push === 'on' && <button className="nav-item" onClick={testReminder}><Bell size={18} />Testar aviso</button>}<div className="profile"><span className="avatar">{data.user.name[0].toUpperCase()}</span><div><strong>{data.user.name}</strong><small>Seu espaço, seu ritmo</small></div><button className="icon-button" aria-label="Sair" onClick={() => run(logout)}><LogOut size={17} /></button></div></div>
     </aside>
 
     <main className="main">
-      <header className="topbar"><MobileMenu key={data.user.email} items={nav} view={view} select={navigate} name={data.user.name} busy={busy} notifications={reminders.enabled} enableNotifications={toggleReminders} testReminder={reminders.push === 'on' ? testReminder : undefined} logout={()=>void run(logout)}/><div className="breadcrumb"><span className="breadcrumb-root">Meu espaço</span><ChevronRight size={14} /> <span>{nav.find(n => n.id === view)?.label}</span></div><div className="topbar-right"><span className={syncProblem?'sync-dot sync-problem':'sync-dot'} aria-hidden="true"/><span className="sync-label">{syncProblem?'Atualização pendente':syncedAt?`Atualizado às ${new Date(syncedAt*1000).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Atualizando…'}</span><button className="icon-button" aria-label="Atualizar dados" onClick={() => void refresh()}><RefreshCw size={18} /></button></div></header>
+      <header className="topbar"><MobileMenu key={data.user.email} items={nav} view={view} select={navigate} name={data.user.name} busy={busy} notifications={reminders.enabled} enableNotifications={toggleReminders} testReminder={reminders.push === 'on' ? testReminder : undefined} logout={()=>void run(logout)} openAccount={()=>setAccountAccessOpen(true)}/><div className="breadcrumb"><span className="breadcrumb-root">Meu espaço</span><ChevronRight size={14} /> <span>{nav.find(n => n.id === view)?.label}</span></div><div className="topbar-right"><span className={syncProblem?'sync-dot sync-problem':'sync-dot'} aria-hidden="true"/><span className="sync-label">{syncProblem?'Atualização pendente':syncedAt?`Atualizado às ${new Date(syncedAt*1000).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Atualizando…'}</span><button className="icon-button" aria-label="Atualizar dados" onClick={() => void refresh()}><RefreshCw size={18} /></button></div></header>
       {syncProblem&&<div className="sync-notice" role="status"><div><strong>{syncProblem}</strong><p>Seus registros confirmados continuam salvos. Tente atualizar antes de fazer novas alterações.</p></div><button className="secondary" onClick={()=>void refresh()}>Tentar novamente</button></div>}
       {error && <div className="error-banner" role="alert"><span>{error}</span><div className="error-actions">{aiFailure && <button className="review-ai-button" onClick={() => { setAssistantSettingsOpen(true); setError(''); }}>Revisar minha IA</button>}<button aria-label="Fechar aviso" onClick={() => setError('')}><X size={16} /></button></div></div>}
       <div className="page-content">
@@ -339,6 +360,7 @@ export default function Home() {
     <RecordingBar recorder={recorder} open={id=>{setConversationToOpen(id);setView('conversations');}}/>
     {ongoingConversation && <ConversationBar item={ongoingConversation} now={now} busy={busy} open={() => { setConversationToOpen(ongoingConversation.id); setView('conversations'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} control={kind => void run(()=>recorder.control(ongoingConversation,kind))} />}
     {pendingInvitation && <InvitationReview token={pendingInvitation} accountName={data.user.name} request={api} close={() => setPendingInvitation('')} accepted={async id => { setPendingInvitation(''); await refresh(); setConversationToOpen(id); setView('conversations'); }} />}
+    {accountAccessOpen && <AccountAccess close={()=>setAccountAccessOpen(false)} canRedirect={!recorder.active} refresh={refresh}/>}
     <AssistantSettings contextPath={'/assistant/context?'+contextQuery} open={assistantSettingsOpen} value={data.assistant_settings} close={() => setAssistantSettingsOpen(false)} saved={async () => { setAiConsent(false); await refresh(); }} />
     {taskModal && <TaskForm task={taskModal === 'new' ? null : taskModal} data={data} busy={busy} close={() => setTaskModal(null)} submit={body => run(async () => { if (taskModal === 'new') await api('/tasks', body); else setProposal(await api(`/tasks/${taskModal.id}/edit-proposal`, body)); setTaskModal(null); await refresh(); })} />}
     {collectionModal && <Modal title={collectionModal.item ? 'Editar ' + (collectionModal.type === 'routines' ? 'rotina' : 'categoria') : 'Criar ' + (collectionModal.type === 'routines' ? 'rotina' : 'categoria')} close={() => setCollectionModal(null)}><form onSubmit={e => { e.preventDefault(); const fd = new FormData(e.currentTarget); void run(async () => { const body = collectionModal.type === 'routines' ? { name: fd.get('name'), description: fd.get('description') } : { name: fd.get('name'), color: fd.get('color') }; await api('/' + collectionModal.type + (collectionModal.item ? '/' + collectionModal.item.id : ''), body, collectionModal.item ? 'PUT' : 'POST'); setCollectionModal(null); await refresh(); }); }}><label>Nome<input autoFocus name="name" required maxLength={80} defaultValue={collectionModal.item?.name} /></label>{collectionModal.type === 'routines' ? <label>Descrição<textarea name="description" maxLength={1000} defaultValue={collectionModal.item && 'description' in collectionModal.item ? collectionModal.item.description : ''} /></label> : <label>Cor<input type="color" name="color" defaultValue={collectionModal.item && 'color' in collectionModal.item ? collectionModal.item.color : '#658a76'} /></label>}<div className="form-actions"><button type="button" className="secondary" onClick={() => setCollectionModal(null)}>Cancelar</button><button disabled={busy} className="primary">Salvar</button></div></form></Modal>}
@@ -353,7 +375,8 @@ function Brand() { return <div className="brand"><span><i /><i /><i /><i /></spa
 
 function Auth({ error, busy, submit, invitationPending }: { invitationPending?: boolean; error: string; busy: boolean; submit: (path: string, body: unknown) => Promise<void> }) {
   const [register, setRegister] = useState(false);
-  return <div className="auth-page"><section className="auth-story"><Brand /><span className="auth-eyebrow">UM POUCO MAIS DE PRESENÇA</span><h1>O seu tempo.<br />O seu ritmo.</h1><p>Organize o que importa, encontre seu foco<br />e crie espaço para respirar.</p><div className="auth-orbit"><div /><div /><div /><Leaf size={50} /></div><span className="auth-caption">Pequenos passos. Dias com mais intenção.</span></section><section className="auth-form"><div><div className="auth-mobile-brand"><Brand /></div><span className="eyebrow">BEM-VINDO AO SEU ESPAÇO</span><h2>{register ? 'Comece um novo ritmo.' : 'Bom ter você por aqui.'}</h2><p>{invitationPending ? 'Você recebeu um convite. Entre com sua própria conta ou crie uma para revisar e aceitar.' : register ? 'Crie sua conta e cuide do seu tempo.' : 'Entre para continuar de onde parou.'}</p>{error && <div role="alert" className="auth-error">{error}</div>}<form onSubmit={e => { e.preventDefault(); const fd = new FormData(e.currentTarget); void submit(register ? '/auth/register' : '/auth/login', { email: fd.get('email'), password: fd.get('password'), name: fd.get('name') || 'Você', ...(register?{accept_terms_version:Number(fd.get('accept_terms_version'))}:{}) }); }}>{register && <label>Como podemos chamar você?<input name="name" enterKeyHint="next" autoComplete="given-name" maxLength={80} required placeholder="Seu nome" /></label>}<label>E-mail<input type="email" name="email" inputMode="email" autoCapitalize="none" spellCheck={false} enterKeyHint="next" autoComplete={register ? 'email' : 'username'} required placeholder="voce@exemplo.com" maxLength={254} /></label><label>Senha<input type="password" name="password" enterKeyHint="go" autoComplete={register ? 'new-password' : 'current-password'} required minLength={10} maxLength={128} aria-describedby="password-hint" placeholder="Pelo menos 10 caracteres" /></label><small id="password-hint" className="field-hint">{register ? 'Mínimo de 10 caracteres.' : ''}</small>{register&&<SignupTerms/>}<button className="primary auth-submit" disabled={busy}>{busy ? 'Um instante…' : register ? 'Criar meu espaço' : 'Entrar no meu espaço'}<ArrowRight size={17} /></button></form><p className="auth-switch">{register ? 'Já tem uma conta?' : 'Seu primeiro dia por aqui?'} <button onClick={() => setRegister(!register)}>{register ? 'Entrar' : 'Criar conta'}</button></p><div className="auth-privacy"><Leaf size={15} /> Seus dados ficam no servidor do Ritmo.<br />A IA externa só recebe dados com sua autorização.</div><InstallEntry className="auth-install-entry"/></div></section></div>;
+  const [termsVersion, setTermsVersion] = useState<number|null>(null);
+  return <div className="auth-page"><section className="auth-story"><Brand /><span className="auth-eyebrow">UM POUCO MAIS DE PRESENÇA</span><h1>O seu tempo.<br />O seu ritmo.</h1><p>Organize o que importa, encontre seu foco<br />e crie espaço para respirar.</p><div className="auth-orbit"><div /><div /><div /><Leaf size={50} /></div><span className="auth-caption">Pequenos passos. Dias com mais intenção.</span></section><section className="auth-form"><div><div className="auth-mobile-brand"><Brand /></div><span className="eyebrow">BEM-VINDO AO SEU ESPAÇO</span><h2>{register ? 'Comece um novo ritmo.' : 'Bom ter você por aqui.'}</h2><p>{invitationPending ? 'Você recebeu um convite. Entre com sua própria conta ou crie uma para revisar e aceitar.' : register ? 'Crie sua conta e cuide do seu tempo.' : 'Entre para continuar de onde parou.'}</p>{error && <div role="alert" className="auth-error">{error}</div>}<GoogleAccess register={register} termsVersion={termsVersion}/>{register && <SignupTerms onChange={setTermsVersion}/>}<form onSubmit={e => { e.preventDefault(); const fd = new FormData(e.currentTarget); void submit(register ? '/auth/register' : '/auth/login', { email: fd.get('email'), password: fd.get('password'), name: fd.get('name') || 'Você', ...(register?{accept_terms_version:termsVersion}:{}) }); }}>{register && <label>Como podemos chamar você?<input name="name" enterKeyHint="next" autoComplete="given-name" maxLength={80} required placeholder="Seu nome" /></label>}<label>E-mail<input type="email" name="email" inputMode="email" autoCapitalize="none" spellCheck={false} enterKeyHint="next" autoComplete={register ? 'email' : 'username'} required placeholder="voce@exemplo.com" maxLength={254} /></label><label>Senha<input type="password" name="password" enterKeyHint="go" autoComplete={register ? 'new-password' : 'current-password'} required minLength={10} maxLength={128} aria-describedby="password-hint" placeholder="Pelo menos 10 caracteres" /></label><small id="password-hint" className="field-hint">{register ? 'Mínimo de 10 caracteres.' : ''}</small><button className="primary auth-submit" disabled={busy || (register && !termsVersion)}>{busy ? 'Um instante…' : register ? 'Criar meu espaço' : 'Entrar no meu espaço'}<ArrowRight size={17} /></button></form><p className="auth-switch">{register ? 'Já tem uma conta?' : 'Seu primeiro dia por aqui?'} <button onClick={() => {setTermsVersion(null);setRegister(!register);}}>{register ? 'Entrar' : 'Criar conta'}</button></p><div className="auth-privacy"><Leaf size={15} /> Seus dados ficam no servidor do Ritmo.<br />A IA externa só recebe dados com sua autorização.</div><InstallEntry className="auth-install-entry"/></div></section></div>;
 }
 
 function DayStats({pending,focus,completed}:{pending:number;focus:number;completed:number}) {

@@ -25,6 +25,8 @@ services:
         required: false
       - path: .env.audio
         required: false
+      - path: .env.google
+        required: false
       - path: .env.push
         required: false
     environment:

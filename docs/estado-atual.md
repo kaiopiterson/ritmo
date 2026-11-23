@@ -2,6 +2,8 @@
 
 Referência: 23/11/2026. Acesso: https://ritmo.cortexlab.software. Repositório: https://github.com/kaiopiterson/ritmo.
 
+Autenticação Google em preparação na branch `feat/google-auth`: cadastro, login por identidade Google verificada e vínculo explícito para contas existentes estão implementados. A configuração OAuth ainda não existe no Google Cloud; o botão fica oculto e o login atual por senha continua sendo o padrão. `.env.google` é privado e está vazio, com modelo `.env.google.example`. A migração 13 é aditiva. A entrega ainda não está publicada nem integrada; exige CI/ revisão e aprovação própria antes de merge ou implantação. [Configuração, fluxo de contas e privacidade](acesso-google.md).
+
 Conferência que motivou a entrega de alinhamento: PR #6 integrado na main em `cf39777`, com árvore idêntica à fonte `e5807fc` já publicada. API/web saudáveis, migração 12 e arquivos Python da API conferidos. Conector já aplicado em `2026.11.1`; o ajuste local de Compose foi preservado. A identificação de build e a auditoria permitem verificar o estado efetivo das imagens nas próximas publicações, sem depender deste retrato histórico. [Consulta atual, estado confirmado e limites](alinhamento-de-versoes.md).
 
 Revisão de UX: próxima atividade visível antes de iniciar, escolha local sem mudar agenda, métricas em segundo plano, retomada contextual de projeto/conversa, estados vazios específicos e recuperação de sincronização preservando formulários. Reduzida a repetição do assistente e incluída a próxima ação nos cards de projeto. [Decisões, critérios e limites da revisão](revisao-ux.md).
