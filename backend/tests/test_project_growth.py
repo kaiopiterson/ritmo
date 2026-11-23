@@ -171,7 +171,7 @@ def test_v2_migration_preserves_existing_projects_and_snapshots(client):
     migrate(main.engine)
     with Session(main.engine) as db:
         assert db.get(Project,identifier).model_dump()==before
-        assert {r.version for r in db.exec(select(SchemaMigration)).all()}=={1,2,3,4,5,6,7,8,9,10,11}
+        assert {r.version for r in db.exec(select(SchemaMigration)).all()}=={1,2,3,4,5,6,7,8,9,10,11,12}
     assert client.get('/state').json()['tasks'][0]['id']==item['id']
 
 

@@ -5,6 +5,19 @@ import {randomUUID} from 'node:crypto';
 const headers = {Origin: 'http://127.0.0.1:4173', 'X-Ritmo-Client': 'web'};
 const microphoneCalls = new WeakMap<Page, number>();
 const pageErrors = new WeakMap<Page, string[]>();
+async function openProjectForActivity(page: Page) {
+  await signup(page);
+  const response = await page.request.post('/api/projects', {headers, data: {
+    name: 'Meu livro', outcome: 'Primeiro rascunho pronto', starts_on: '2026-01-01', due_on: '2027-03-31', timezone: 'America/Sao_Paulo',
+  }});
+  expect(response.status()).toBe(200);
+  const {id} = await response.json();
+  await page.reload();
+  await navigate(page, 'Meus projetos');
+  await page.getByRole('button', {name: 'Retomar projeto', exact: true}).click();
+  await page.getByRole('button', {name: 'Nova atividade no projeto', exact: true}).click();
+  return id as string;
+}
 async function state(page: Page) {
   const response = await page.request.get('/api/state');
   expect(response.status()).toBe(200);
@@ -450,4 +463,86 @@ test('ajuda de instalação fica nos controles e não cobre a atividade', async 
   await dialog.getByRole('button', {name: 'Continuar pelo site', exact: true}).click();
   await expect(mobile ? trigger : entry).toBeFocused();
   expect((await state(page)).timer.running).toBe(false);
+});
+
+test('atividade nasce vinculada ao projeto, com foco e próxima ação explícitos', async ({page}, testInfo) => {
+  const id = await openProjectForActivity(page);
+  const form = page.getByRole('dialog', {name: 'Nova atividade no projeto', exact: true});
+  await expect(form.getByLabel('O que você quer fazer?')).toBeFocused();
+  await expect(form.getByRole('checkbox', {name: /Definir como próxima ação/})).not.toBeChecked();
+  await form.getByRole('button', {name: 'Cancelar', exact: true}).click();
+  expect((await state(page)).tasks).toHaveLength(0);
+  await page.getByRole('button', {name: 'Nova atividade no projeto', exact: true}).click();
+  await form.getByLabel('O que você quer fazer?').fill('Revisar o primeiro capítulo');
+  await form.getByLabel('Dedicação total (minutos)').fill('120');
+  await expect(form.getByRole('status')).toContainText('4 blocos de até 30 min');
+  await expect(form.getByRole('status')).toContainText('140 min');
+  await form.getByRole('checkbox', {name: /Definir como próxima ação/}).check();
+  await page.screenshot({path: testInfo.outputPath('atividade-no-projeto.png')});
+  await form.getByRole('button', {name: 'Adicionar atividade', exact: true}).click();
+  await expect(form).toBeHidden();
+  await expect(page.getByRole('button', {name: 'Iniciar próxima ação', exact: true})).toBeVisible();
+  const saved = await state(page);
+  expect(saved.tasks).toHaveLength(1);
+  expect(saved.task_projects).toHaveLength(1);
+  expect(saved.task_projects[0].project_id).toBe(id);
+  expect(saved.projects[0].next_task_id).toBe(saved.tasks[0].id);
+  expect(saved.projects[0].delivery_percent).toBeNull();
+  expect(saved.projects[0].focus_seconds).toBe(0);
+  expect(saved.timer.running).toBe(false);
+  await touchTargets(page);
+  await page.reload();
+  await navigate(page, 'Meus projetos');
+  await page.getByRole('button', {name: 'Retomar projeto', exact: true}).click();
+  await expect(page.getByRole('button', {name: 'Iniciar próxima ação', exact: true})).toBeVisible();
+});
+
+test('resposta perdida ao criar atividade conserva formulário e repetir não duplica', async ({page}) => {
+  await openProjectForActivity(page);
+  const requests: string[] = [];
+  await page.route('**/api/projects/*/tasks', async route => {
+    requests.push(route.request().postDataJSON().request_id);
+    if (requests.length === 1) {await route.fetch(); await route.abort('connectionreset');}
+    else await route.continue();
+  });
+  const form = page.getByRole('dialog', {name: 'Nova atividade no projeto', exact: true});
+  await form.getByLabel('O que você quer fazer?').fill('Atividade salva uma vez');
+  await form.getByRole('checkbox', {name: /Definir como próxima ação/}).check();
+  await form.getByRole('button', {name: 'Adicionar atividade', exact: true}).click();
+  await expect(form.getByRole('alert')).toBeVisible();
+  await expect(form.getByLabel('O que você quer fazer?')).toHaveValue('Atividade salva uma vez');
+  expect((await state(page)).tasks).toHaveLength(1);
+  await form.getByRole('button', {name: 'Adicionar atividade', exact: true}).click();
+  await expect(form).toBeHidden();
+  expect(requests).toHaveLength(2);
+  expect(requests[1]).toBe(requests[0]);
+  const saved = await state(page);
+  expect(saved.tasks).toHaveLength(1);
+  expect(saved.projects[0].version).toBe(1);
+  expect(saved.timer.running).toBe(false);
+});
+
+test('projeto alterado em outra aba conserva rascunho e permite reabrir atualizado', async ({page}) => {
+  const id = await openProjectForActivity(page);
+  const form = page.getByRole('dialog', {name: 'Nova atividade no projeto', exact: true});
+  await form.getByLabel('O que você quer fazer?').fill('Rascunho preservado');
+  const response = await page.request.put(`/api/projects/${id}`, {headers, data: {
+    name: 'Meu livro revisado', outcome: 'Primeiro rascunho pronto', starts_on: '2026-01-01', due_on: '2027-03-31', timezone: 'America/Sao_Paulo', expected_version: 0,
+  }});
+  expect(response.status()).toBe(200);
+  await form.getByRole('button', {name: 'Adicionar atividade', exact: true}).click();
+  await expect(form.getByRole('alert')).toContainText('reabra');
+  await expect(form.getByLabel('O que você quer fazer?')).toHaveValue('Rascunho preservado');
+  expect((await state(page)).tasks).toHaveLength(0);
+  await form.getByRole('button', {name: 'Cancelar', exact: true}).click();
+  await page.getByRole('button', {name: 'Atualizar dados', exact: true}).click();
+  await expect(page.getByRole('heading', {name: 'Meu livro revisado', exact: true})).toBeVisible();
+  await page.getByRole('button', {name: 'Nova atividade no projeto', exact: true}).click();
+  await form.getByLabel('O que você quer fazer?').fill('Revisão confirmada');
+  await form.getByRole('button', {name: 'Adicionar atividade', exact: true}).click();
+  await expect(form).toBeHidden();
+  const saved = await state(page);
+  expect(saved.tasks).toHaveLength(1);
+  expect(saved.projects[0].next_task_id).toBeNull();
+  expect(saved.timer.running).toBe(false);
 });

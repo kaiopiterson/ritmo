@@ -355,3 +355,13 @@ class PushEvent(SQLModel, table=True):
     event_at: float = Field(index=True)
     created_at: float = Field(default_factory=time.time)
     sent_at: float | None = Field(default=None, index=True)
+
+
+class ProjectTaskCreation(SQLModel, table=True):
+    """Receipt for a retried create-and-link request; contains no task content."""
+    id: str = Field(primary_key=True)
+    user_id: str = Field(index=True, foreign_key='user.id')
+    project_id: str = Field(foreign_key='project.id')
+    task_id: str = Field(foreign_key='task.id')
+    fingerprint: str
+    created_at: float = Field(default_factory=time.time)
