@@ -103,6 +103,9 @@ summary { min-height: 44px; padding-block: 10px; }
 
 /* Named mobile navigation; installation stays in normal controls, never over content. */
 .mobile-menu-trigger { display: none; }
+.modal label.project-next-choice { display: flex; flex-direction: row; align-items: flex-start; gap: 12px; min-height: 44px; padding: 10px 0; }
+.project-next-choice input { width: 22px; height: 22px; flex: 0 0 22px; margin-top: 2px; }
+.project-next-choice small { font-weight: 400; line-height: 1.5; }
 .mobile-menu-dialog { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 20px; }
 .mobile-menu-dialog .modal-heading h2 { font-size: 22px; }
 .mobile-menu-dialog nav { display: grid; gap: 6px; }

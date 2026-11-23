@@ -1,0 +1,34 @@
+name: ritmo-project-task-qa
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: qa
+      POSTGRES_DB: ritmo_project_task_qa
+      POSTGRES_PASSWORD: isolated-qa-only
+    tmpfs: [/var/lib/postgresql/data]
+    networks: [qa]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U qa -d ritmo_project_task_qa]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  check:
+    build: ./backend
+    environment:
+      PYTHONPATH: /app
+      DATABASE_URL: postgresql+psycopg://qa:isolated-qa-only@db:5432/ritmo_project_task_qa
+      RITMO_PROJECT_TASK_QA: '1'
+      AI_PROVIDER: local
+      APP_ORIGIN: http://localhost:3210
+      COOKIE_SECURE: 'false'
+      AUDIO_CAPTURE_ENABLED: 'false'
+      AUDIO_MAINTENANCE_ENABLED: 'false'
+    networks: [qa]
+    depends_on:
+      db: {condition: service_healthy}
+    volumes:
+      - ./backend/tests/check_project_task_postgres.py:/qa.py:ro
+    command: [python, /qa.py]
+networks:
+  qa: {internal: true}

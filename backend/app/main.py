@@ -21,7 +21,7 @@ from sqlalchemy import event
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, create_engine, select
 from .models import Category, FocusLog, LoginSession, Proposal, Routine, Task, Timer, User, uid, AssistantMessage, OpenAIConnection
-from .models import Project, TaskProject, FocusProject, Idea, Milestone, ProjectEntry
+from .models import Project, TaskProject, FocusProject, Idea, Milestone, ProjectEntry, ProjectTaskCreation
 from .models import Conversation, ConversationTurn
 from .models import ConversationAccess, ConversationAccessEvent
 from .conversation_access import accessible_query, lock_conversation, lock_people, owner_only, participant_ids, find_invitation, token_hash, audit_access, account_label
@@ -639,6 +639,44 @@ def update_project(project_id: str, body: ProjectIn, db: DB, user: Account):
     touch(db, user)
     db.commit()
     return {'ok': True}
+
+
+class ProjectTaskIn(TaskIn):
+    request_id: UUID
+    expected_project_version: int = PField(ge=0)
+    as_next_action: bool = False
+
+
+@app.post('/projects/{project_id}/tasks')
+def create_project_task(project_id: str, body: ProjectTaskIn, db: DB, user: Account):
+    project = owned(db, Project, project_id, user)
+    receipt_id = hashlib.sha256(f'{user.id}:{body.request_id}'.encode()).hexdigest()
+    values = body.model_dump(exclude={'request_id', 'expected_project_version', 'as_next_action'})
+    fingerprint = hashlib.sha256(json.dumps({**values, 'project_id': project.id,
+        'expected_project_version': body.expected_project_version,
+        'as_next_action': body.as_next_action}, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    receipt = db.get(ProjectTaskCreation, receipt_id)
+    if receipt:
+        if receipt.user_id != user.id or receipt.fingerprint != fingerprint:
+            raise HTTPException(409, 'Este pedido já foi salvo com outros dados. Atualize o projeto e confira a atividade antes de criar outra.')
+        return {'id': receipt.task_id, 'replayed': True}
+    if project.version != body.expected_project_version:
+        raise HTTPException(409, 'Projeto atualizado em outro dispositivo. Atualize e reabra o formulário para revisar.')
+    check_refs(db, body, user)
+    item = Task(user_id=user.id, **values)
+    db.add(item)
+    db.flush()
+    check_schedule(db, user, [])
+    db.add(TaskProject(task_id=item.id, project_id=project.id, user_id=user.id))
+    if body.as_next_action:
+        project.next_task_id = item.id
+    project.version += 1
+    db.add(project)
+    db.add(ProjectTaskCreation(id=receipt_id, user_id=user.id, project_id=project.id,
+                               task_id=item.id, fingerprint=fingerprint))
+    touch(db, user)
+    db.commit()
+    return {'id': item.id, 'replayed': False}
 
 
 class ProjectLinkIn(BaseModel):

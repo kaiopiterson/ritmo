@@ -1,5 +1,11 @@
 # Validação do MVP — 16/11/2026
 
+## Atividade criada dentro do projeto — entrega preparada
+
+269 testes de backend e Ruff aprovados, incluindo nove casos novos de atomicidade, escopo de conta, repetição e conflito. Build/TypeScript aprovados. A suíte completa de navegador passou com **38 casos em uma execução** (Android emulado/desktop, 1.9 minuto), incluindo seis novos casos de criação, cancelamento, resposta perdida após commit e versão desatualizada. Sem chamadas externas à IA ou abertura de microfone. Evidências privadas: `test-results/project-task-backend-full.log`, `project-task-e2e-full.log`, `project-task-build.log` e capturas em `e2e/test-results/`.
+
+PostgreSQL 17 temporário validou a migração 11→12 sem perda de registros, reexecução e duas requisições simultâneas salvando uma atividade, um vínculo e uma próxima ação. Compose independente, rede interna, tmpfs, sem portas/volumes de produção; encerrado após o teste. Evidências em `test-results/project-task-postgres-final.log` e `project-task-postgres-final-cleanup.log`. A tabela de recibos é aditiva e ainda não foi aplicada à produção. CI remoto e publicação são conferidos separadamente. [Escopo e operação](docs/atividades-no-projeto.md).
+
 ## Menu móvel e instalação sem sobreposição — 22/11/2026
 
 Build/TypeScript local e imagem Docker aprovados. **26 casos de navegador aprovados** (13 cenários em Android emulado e desktop, 1.1 minuto). Novas verificações: sete áreas por nome, foco no título ao navegar, Escape/Tab/Shift+Tab e retorno de foco, saída da conta, redimensionamento para desktop, instalação antes/depois do login e prompt somente após clique explícito. Imagens de celular inspecionadas. Testes usam evento de instalação simulado e não instalam aplicativo real. Nenhuma tentativa de microfone nem chamada ao provedor externo.
