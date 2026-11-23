@@ -6,7 +6,7 @@ import re
 import subprocess
 from urllib.error import URLError
 from urllib.parse import urlsplit
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -49,7 +49,8 @@ def assess(expected, main_revision, dirty, versions, equivalent=same_source):
 def public_revision(base, service):
     path = '/api/version' if service == 'api' else '/version'
     try:
-        with urlopen(base + path, timeout=10) as response:
+        request = Request(base + path, headers={'User-Agent': 'Ritmo-Deployment-Audit/1.0', 'Accept': 'application/json'})
+        with urlopen(request, timeout=10) as response:
             if response.status != 200:
                 return None
             # These tiny endpoints should never require downloading an entire page.

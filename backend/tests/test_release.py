@@ -34,6 +34,30 @@ def test_aligned_merge_uses_tree_equivalence():
     assert report['status'] == 'aligned'
 
 
+def test_public_probe_identifies_the_audit_client_without_credentials(monkeypatch):
+    class Response:
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def read(self, size):
+            assert size == 4096
+            return ('{"service":"web","revision":"' + SHA + '"}').encode()
+
+    def open_request(request, timeout):
+        assert request.full_url == 'https://ritmo.cortexlab.software/version'
+        assert timeout == 10
+        assert dict(request.header_items()) == {'User-agent': 'Ritmo-Deployment-Audit/1.0', 'Accept': 'application/json'}
+        return Response()
+
+    monkeypatch.setattr(alignment, 'urlopen', open_request)
+    assert alignment.public_revision('https://ritmo.cortexlab.software', 'web') == SHA
+
+
 @pytest.mark.parametrize('main,dirty,versions,status', [
     (SHA, False, {'api': SHA, 'web': SHA}, 'aligned'),
     (OTHER, False, {'api': SHA, 'web': SHA}, 'pending_merge'),
