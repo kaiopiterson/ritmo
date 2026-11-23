@@ -2,6 +2,8 @@
 
 [Estado confirmado do projeto](docs/estado-atual.md) · [Conferir alinhamento entre Git e ambiente](docs/alinhamento-de-versoes.md). Antes dos próximos incrementos, confirme a main no GitHub e a fonte executada em API/web; uma publicação de teste não implica merge.
 
+Para atualizar manualmente no servidor Windows a partir da `main`, consulte [Atualização pelo GitHub](docs/atualizacao-manual.md). O procedimento preserva configurações e volumes e atualiza somente API e frontend.
+
 ## Experiência para começar e retomar
 
 Meu dia mostra a próxima atividade antes do timer, permite escolher outra sem alterar a agenda e recolhe os indicadores em “Seu dia até aqui”. Buscas sem resultado têm recuperação própria, e falhas de sincronização oferecem tentar novamente sem perder o formulário. [Revisão de UX, decisões e próximos testes](docs/revisao-ux.md).
