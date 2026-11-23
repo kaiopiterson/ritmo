@@ -44,7 +44,7 @@ Build local e imagem Docker aprovados. São agora 26 casos de navegador (13 cen�
 
 1. Validar com pessoas usando o app: localizar a primeira ação, começar/cancelar, voltar após interrupção e distinguir ideia, atividade, rotina e projeto. Observar dúvidas antes de propor novos recursos.
 2. Observar o uso do menu nomeado e da ajuda de instalação em celular físico, especialmente a descoberta das áreas e o retorno à atividade.
-3. Validar a entrega preparada de [criação de atividade dentro do projeto](atividades-no-projeto.md): mesma revisão de foco/pausa, criação e vínculo numa transação e tentativa repetida sem duplicação. A publicação depende da migração aditiva 12; não foi aplicada silenciosamente à produção.
+3. Observar o uso da [criação de atividade dentro do projeto](atividades-no-projeto.md), já publicada com migração 12 e integrada pelo PR #6: revisão de foco/pausa, criação e vínculo numa transação e tentativa repetida sem duplicação.
 4. Revisar contraste e tamanho dos textos secundários em dispositivo físico, com TalkBack e teclado. Os testes de emulação não equivalem a certificação de acessibilidade.
 
 O roteiro sugerido é pedir “quero começar algo que venho adiando”, “mudei de ideia” e “voltei depois de alguns dias”, observando se a pessoa entende o que acontecerá no próximo clique. Não houve contato com participantes nem publicação de campanhas nesta entrega.

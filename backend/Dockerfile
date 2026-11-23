@@ -17,6 +17,9 @@ COPY requirements.txt constraints.txt ./
 RUN pip install --no-cache-dir -r requirements.txt && useradd --uid 10001 --create-home app
 COPY app ./app
 COPY tests ./tests
+ARG RITMO_REVISION=unknown
+ENV RITMO_REVISION=${RITMO_REVISION}
+LABEL org.opencontainers.image.revision=${RITMO_REVISION}
 USER app
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers", "--workers", "1"]

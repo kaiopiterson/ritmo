@@ -9,6 +9,7 @@ $listener = Get-NetTCPConnection -State Listen -LocalPort $appPort -ErrorAction 
 if ($listener) { throw "Porta $appPort ocupada. Nenhum serviço foi alterado. Use outra APP_PORT e APP_ORIGIN no .env. Para um projeto já ativo use docker compose ps." }
 docker info --format '{{.ServerVersion}}'
 if ($LASTEXITCODE -ne 0) { throw 'Docker indisponível. Inicie Docker Desktop manualmente.' }
+& (Join-Path $PSScriptRoot 'identificar-versao.ps1')
 $composeArgs = @('compose')
 $tunnelLine = Get-Content '.env' | Where-Object { $_ -match '^CLOUDFLARED_CREDENTIALS_FILE=.+\S' } | Select-Object -First 1
 if ($tunnelLine) { $composeArgs += @('--profile', 'external') }

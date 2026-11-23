@@ -14,7 +14,7 @@ Os controles de início, revisão de propostas e consentimento continuam nos flu
 
 ## Testes contínuos
 
-O workflow executa 13 cenários em Chromium nas configurações de Android emulado (Pixel 7) e desktop: **26 casos de navegador**. Incluem:
+O workflow executa os cenários em Chromium completo, nas configurações de Android emulado (Pixel 7) e desktop. O total cresce a cada entrega e fica registrado em [Validação](../VALIDACAO.md); os fluxos incluem:
 
 - Cadastro, dicas de teclado e preenchimento automático.
 - Atividade sem início automático; revisão antes de iniciar foco.
