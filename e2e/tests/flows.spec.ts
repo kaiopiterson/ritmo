@@ -164,8 +164,16 @@ test('lembretes persistem por conta no aparelho e podem ser desligados', async (
   await menu();
   await page.getByRole('button', {name: 'Ativar lembretes', exact: true}).click();
   await expect(page.getByText('Lembretes ativos enquanto o Ritmo estiver aberto neste aparelho.', {exact: true})).toBeVisible();
+  const savedChoice = () => page.evaluate(() => ({
+    permission: Notification.permission,
+    preferences: Object.entries(localStorage).filter(([key]) => key.startsWith('ritmo:lembretes:')),
+  }));
+  const beforeReload = await savedChoice();
+  expect(beforeReload.permission).toBe('granted');
+  expect(beforeReload.preferences.map(([, value]) => value)).toEqual(['on']);
   await page.reload();
   await expect(page.getByRole('heading', {name: 'Seu dia, com intenção.', exact: true})).toBeVisible();
+  expect(await savedChoice()).toEqual(beforeReload);
   await menu();
   const off = page.getByRole('button', {name: /^Lembretes ativos(?: · desligar)?$/});
   await expect(off).toHaveAttribute('aria-pressed', 'true');
