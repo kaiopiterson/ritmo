@@ -103,6 +103,11 @@ class PasswordInput(BaseModel):
     password: SecretStr
 
 
+class AndroidGoogleInput(BaseModel):
+    state: str = Field(min_length=20, max_length=256)
+    id_token: SecretStr
+
+
 def create_router(db_session, current_user, login_cookie, passwords, dummy_hash, throttle):
     router = APIRouter()
 
@@ -273,5 +278,83 @@ def create_router(db_session, current_user, login_cookie, passwords, dummy_hash,
             login_cookie(db, user, response)
             db.commit()
         return {'ok': True}
+
+    return router
+
+
+def create_android_router(db_session, login_token, throttle):
+    """Google Credential Manager sign-in for the native app, bound to a one-use nonce."""
+    router = APIRouter()
+
+    def android_client_enabled():
+        return enabled() and bool(re.fullmatch(r'[A-Za-z0-9_-]+\.apps\.googleusercontent\.com', os.getenv('GOOGLE_ANDROID_CLIENT_ID', '')))
+
+    @router.get('/auth/android/google/challenge')
+    def challenge(db: Session = Depends(db_session)):
+        if not android_client_enabled():
+            raise HTTPException(409, 'O acesso Google no app Android ainda não foi configurado neste servidor.')
+        throttle(('android-google-challenge-global',), 120)
+        now = time.time()
+        for expired in db.exec(select(GoogleAuthFlow).where(GoogleAuthFlow.expires_at < now)).all():
+            db.delete(expired)
+        state, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
+        db.add(GoogleAuthFlow(state_hash=digest(state), browser_hash='android', intent='android_login',
+            code_verifier='', nonce_hash=digest(nonce), expires_at=now + TTL))
+        db.commit()
+        return {'state': state, 'nonce': nonce, 'server_client_id': os.environ['GOOGLE_CLIENT_ID']}
+
+    @router.post('/auth/android/google/login')
+    def login_android_google(body: AndroidGoogleInput, db: Session = Depends(db_session)):
+        if not android_client_enabled():
+            raise HTTPException(409, 'O acesso Google no app Android ainda não foi configurado neste servidor.')
+        throttle(('android-google-login-global',), 300)
+        flow = db.exec(select(GoogleAuthFlow).where(GoogleAuthFlow.state_hash == digest(body.state)).with_for_update()).first()
+        if not flow or flow.intent != 'android_login' or flow.status != 'pending' or flow.expires_at <= time.time():
+            raise HTTPException(400, 'A solicitação do Google expirou. Tente entrar novamente.')
+        flow.status = 'exchanging'
+        db.add(flow)
+        db.commit()  # Consume the nonce before verifying the token; retries must obtain a new challenge.
+
+        try:
+            token = body.id_token.get_secret_value()
+            if not 1 <= len(token) <= 16384:
+                raise ValueError('Invalid token')
+            with requests.Session() as session:
+                transport = GoogleRequest(session=session)
+
+                def bounded_request(url, method='GET', **kwargs):
+                    kwargs['timeout'] = 10
+                    return transport(url, method=method, **kwargs)
+
+                claims = id_token.verify_oauth2_token(token, bounded_request, os.environ['GOOGLE_CLIENT_ID'])
+            if claims.get('azp') != os.environ['GOOGLE_ANDROID_CLIENT_ID']:
+                raise ValueError('Authorized party mismatch')
+            if not secrets.compare_digest(digest(str(claims.get('nonce', ''))), flow.nonce_hash):
+                raise ValueError('Nonce mismatch')
+            subject = claims.get('sub', '')
+            email = claims.get('email', '')
+            if claims.get('email_verified') is not True or not isinstance(subject, str) or not subject or not isinstance(email, str) or '@' not in email:
+                raise ValueError('Invalid identity')
+        except Exception:
+            db.delete(flow)
+            db.commit()
+            raise HTTPException(401, 'Não foi possível validar a conta Google. Tente novamente.') from None
+
+        identity = db.get(GoogleIdentity, subject)
+        if not identity:
+            db.delete(flow)
+            db.commit()
+            raise HTTPException(409, 'Esta conta Google ainda não está vinculada ao Ritmo. Entre pelo site e vincule sua conta em Conta e acesso.')
+        user = db.exec(select(User).where(User.id == identity.user_id).with_for_update()).first()
+        if not user:
+            db.delete(flow)
+            db.commit()
+            raise HTTPException(401, 'A conta Ritmo vinculada não está disponível.')
+        identity.email = email.strip().lower()
+        db.add(identity)
+        access_token = login_token(db, user, auth_provider='google')
+        db.delete(flow)
+        db.commit()
+        return {'name': user.name, 'access_token': access_token, 'token_type': 'Bearer', 'expires_in': 7 * 86400}
 
     return router

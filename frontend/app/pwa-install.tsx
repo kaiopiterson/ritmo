@@ -16,8 +16,8 @@ export function InstallEntry({className='', beforeOpen}: {className?: string; be
   if (!value?.ready || value.installed) return null;
   return <button type="button" className={className} aria-label="Usar a versão web do Ritmo como aplicativo" onClick={() => {beforeOpen?.(); value.open();}}><Smartphone size={18} aria-hidden="true"/>{value.android ? 'Instalar versão web (PWA)' : 'Usar Ritmo como aplicativo'}{value.available && <span className="pwa-ready-dot" aria-label="Instalação disponível"/>}</button>;
 }
-export function AndroidDownloadEntry({className='', beforeDownload, showQr=false}: {className?: string; beforeDownload?: () => void; showQr?: boolean}) {
-  return <><a className={className} href="/downloads/ritmo-android.apk" download="ritmo-android.apk" aria-label="Baixar aplicativo do Ritmo para Android" onClick={beforeDownload}><Download size={18} aria-hidden="true"/>Baixar app Android</a>{showQr && <details className="android-download-qr-inline"><summary>QR</summary><img src="/downloads/ritmo-android-qr.svg" width="176" height="176" alt="QR code para baixar o aplicativo Android do Ritmo"/></details>}</>;
+export function AndroidDownloadEntry({className='', beforeDownload}: {className?: string; beforeDownload?: () => void}) {
+  return <a className={className} href="/downloads/ritmo-android.apk" download="ritmo-android.apk" aria-label="Baixar aplicativo do Ritmo para Android" onClick={beforeDownload}><Download size={18} aria-hidden="true"/>Baixar app Android</a>;
 }
 export default function PwaInstall({children}: {children: ReactNode}) {
   const [ready, setReady] = useState(false);

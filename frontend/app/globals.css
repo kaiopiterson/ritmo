@@ -126,23 +126,8 @@ summary { min-height: 44px; padding-block: 10px; }
 .mobile-menu-utility { width: 100%; justify-content: flex-start; text-align: left; font-size: 13px; line-height: 1.5; padding: 10px 12px; }
 .auth-install-entry { margin-top: 18px; font-size: 12px; color: #48643f; text-align: left; padding: 8px 0; }
 .auth-install-primary { width: 100%; min-height: 48px; justify-content: flex-start; border: 1px solid #d4dfc8; border-radius: 10px; background: #f0f4e9; padding: 12px 14px; font-weight: 650; }
-.android-download-card { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 15px; margin-top: 19px; border: 1px solid #d4dfc8; border-radius: 10px; background: #f7f9f3; }
-.android-download-card > div { min-width: 0; }
-.android-download-card strong { color: #244e3e; font-size: 13px; }
-.android-download-card p { color: #73836d; font-size: 11px; line-height: 1.6; margin-top: 4px; }
-.android-download-button { display: flex; width: fit-content; min-height: 44px; margin-top: 10px; padding: 9px 13px; text-decoration: none; font-size: 12px; }
-.android-download-card small { display: block; color: #788672; font-size: 10px; line-height: 1.5; margin-top: 7px; }
-.android-download-qr { flex: 0 0 144px; text-align: center; }
-.android-download-qr summary { cursor: pointer; color: #48643f; font-size: 11px; }
-.android-download-qr img { display: block; max-width: 100%; height: auto; padding: 5px; margin: 6px auto 0; border-radius: 6px; background: white; }
-.android-download-qr small { text-align: center; }
 .android-download-entry { display: flex; text-decoration: none; }
 .page-heading-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 9px; }
-.page-heading-actions .android-download-entry { font-size: 11px; }
-.android-download-qr-inline { position: relative; }
-.android-download-qr-inline summary { min-width: 44px; border: 1px solid var(--line); border-radius: 7px; color: #48643f; cursor: pointer; font-size: 11px; text-align: center; }
-.android-download-qr-inline img { position: absolute; z-index: 30; top: calc(100% + 8px); right: 0; width: 176px; height: auto; padding: 7px; border: 1px solid var(--line); border-radius: 9px; background: white; box-shadow: 0 8px 24px #203b2b24; }
-@media(max-width:520px) { .android-download-card { flex-direction: column; } .android-download-qr { flex-basis: auto; width: 100%; text-align: left; } .android-download-qr img { margin-left: 0; } }
 .page-heading h1:focus-visible { outline: 2px solid #658a76; outline-offset: 5px; }
 @media (max-width: 760px) {
   .sidebar { display: none; }

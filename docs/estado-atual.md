@@ -4,7 +4,7 @@ Referência: 24/11/2026. Acesso: https://ritmo.cortexlab.software. Repositório:
 
 Autenticação Google integrada no PR #9, commit `9602b74`, e publicada em API/web. Cadastro, login por identidade Google verificada e vínculo explícito para contas existentes estão disponíveis quando o cliente OAuth privado está configurado. A migração aditiva 13 está aplicada. CI aprovou 305 testes de backend e 40 de navegador, Ruff, TypeScript e build. A primeira autenticação real deve ser validada no navegador com uma conta Google permitida na tela de consentimento. [Configuração, fluxo de contas e privacidade](acesso-google.md) · [Atualização manual pelo GitHub](atualizacao-manual.md).
 
-APK Android 1.0.0 (TWA) publicado pelo PR #10, commit web `03aa5d7`. O botão de download fica em Meu dia e na navegação, e o QR está na tela de acesso. APK, QR e `assetlinks.json` responderam com HTTP 200 no domínio público; o SHA-256 do APK servido confere com [a documentação de instalação](android-apk.md). A API continua em `9602b74`, sem alteração de backend nesta entrega. Instalação, vínculo Chrome e login Google ainda precisam de validação num aparelho Android físico.
+APK Android 1.0.0 (TWA) ainda publicado, revisão web `2d2ec60`. O download ficou somente nos menus lateral e móvel após login; foi removido de Meu dia e da tela de acesso. APK e `assetlinks.json` responderam por HTTPS e o certificado foi reconhecido pelo Google. A migração Kotlin nativa com widget está em curso no repositório Android separado e ainda não foi compilada/publicada; sua API requer endpoints Bearer antes da distribuição. Instalação, checksum e limites atuais em [Instalação do APK Android](android-apk.md).
 
 Conferência que motivou a entrega de alinhamento: PR #6 integrado na main em `cf39777`, com árvore idêntica à fonte `e5807fc` já publicada. API/web saudáveis, migração 12 e arquivos Python da API conferidos. Conector já aplicado em `2026.11.1`; o ajuste local de Compose foi preservado. A identificação de build e a auditoria permitem verificar o estado efetivo das imagens nas próximas publicações, sem depender deste retrato histórico. [Consulta atual, estado confirmado e limites](alinhamento-de-versoes.md).
 
@@ -42,7 +42,7 @@ Atualização publicada em 22/11/2026 somente nos serviços API/web do Ritmo. Co
 
 ## Limites e evolução
 
-- A instalação Android disponível é uma TWA que reutiliza o site; serviços nativos Android, especialmente para gravação em segundo plano, ainda não foram implementados.
+- A instalação Android publicada continua sendo uma TWA. A branch draft do repositório separado já tem app Kotlin nativo, login por senha e Credential Manager, agenda, timer e widget; a CI compilou a primeira versão do app, mas a nova versão com Google nativo ainda aguarda CI. A API/Bearer e o cliente OAuth Android não foram publicados/configurados; as outras áreas permanecem no site nesta etapa.
 - Rotina é agrupamento; repetição diária/semanal automática ainda não implementada.
 - Lembretes com a página fechada dependem de evolução com push/agendamento. Tela acordada é tentativa quando a plataforma permite; não impede fechamento pelo sistema ou usuário.
 - Timer é recuperável por horários persistidos. Microfone pode parar ao fechar, bloquear ou suspender o navegador e não reinicia sozinho ao reabrir. Lacunas de captura precisam permanecer visíveis.
@@ -50,6 +50,6 @@ Atualização publicada em 22/11/2026 somente nos serviços API/web do Ritmo. Co
 - Groq depende de disponibilidade, limites e condições do fornecedor. Não há promessa de gratuidade ou capacidade ilimitadas.
 - Históricos do assistente e contexto são limitados; conversa com a IA não é memória completa do aplicativo.
 
-Próximas prioridades propostas: validar login Google, instalação e fluxos principais da TWA em Android físico; avaliar captura nativa em segundo plano; validar linguagem e sugestões por área com uso real; decidir recorrência e lembretes; evoluir revisão, resumo e exportação da conversa com controles dos dois participantes. Não são compromissos de prazo.
+Próximas prioridades propostas: publicar e validar a API para sessões nativas; compilar, instalar por cima da TWA e validar login, timer e widget em Android físico; cadastrar o cliente OAuth Android para liberar login Google nativo; migrar aos poucos as demais áreas e só então avaliar captura de conversa nativa. Em paralelo: validar linguagem e sugestões por área com uso real, decidir recorrência e lembretes, e evoluir revisão, resumo e exportação da conversa com controles dos dois participantes. Não são compromissos de prazo.
 
 [Detalhes de validação](../VALIDACAO.md) · [Menus e comunicação](contextos-e-comunicacao.md) · [Apresentação editável](divulgacao/ritmo-apresentacao.pptx).
