@@ -14,6 +14,10 @@ O PR #10 foi integrado no commit `03aa5d7`. O frontend executa essa revisão; a 
 
 O PR #16 (`a63ea3c`) publicou o APK da revisão atual do repositório `kaiopiterson/ritmo-app` (`8fbb21a2c77ddde1402238f8dfdeaab2344bb774`), versão 1.2.0/código 4, no mesmo caminho HTTPS `/downloads/ritmo-android.apk`. O hash baixado do endereço público é `458c5268546f45cb596f83508aca5db9fb2142b6a8f3e352a003cb5d62ca94f5`; pacote e certificado foram conferidos. O contêiner web está saudável na revisão `a63ea3c2f2c214ad7b013025eea6c4e027e1d582`. API (`f7f2cda`), banco e túnel não foram recriados; não houve migração.
 
+## Publicação do APK 1.3.0 — 24/11/2026
+
+O PR #18 publica a revisão `1fa4758c75cf8c8aedd57bcc3f760ea0d68cf650` da `main` de `kaiopiterson/ritmo-app`, versão 1.3.0/código 5, no mesmo caminho HTTPS `/downloads/ritmo-android.apk`. O SHA-256 do APK servido é `86efb212cd5f00da8a24a6ee2660a36a31a19a73984a342ec281a020cef73ff3`. O build Android passou no CI e localmente; pacote e certificado foram conferidos. Só o serviço web foi atualizado; API (`f7f2cda`), banco e túnel foram preservados, sem migração.
+
 ## Identificação de build
 
 API e web recebem `RITMO_REVISION` no build, registram o SHA na etiqueta OCI `org.opencontainers.image.revision` e o retornam em `/api/version` e `/version`. As respostas trazem apenas serviço/revisão, sem autenticação ou dados pessoais, com `Cache-Control: no-store`.
