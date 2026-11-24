@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "software.cortexlab.ritmo",
+      "sha256_cert_fingerprints": [
+        "1A:75:94:A7:A0:38:16:B2:73:AD:89:5A:3F:8A:33:51:07:A4:91:FC:AC:D2:35:08:17:D3:21:CB:1C:4C:D2:B8"
+      ]
+    }
+  }
+]

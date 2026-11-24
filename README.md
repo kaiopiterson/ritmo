@@ -210,9 +210,9 @@ Para alterar a exposição em outra instalação, revise os pontos abaixo antes 
 - Criar as contas necessárias e ajustar `ALLOW_REGISTRATION=false` antes da publicação. Cadastros não têm verificação de e-mail nem recuperação de senha neste MVP.
 - Recriar apenas `api` após alterar essas variáveis. Não alterar bind de PostgreSQL nem criar publicação de porta para ele.
 
-O Android oferece “Instalar app” em navegadores compatíveis. No iOS, use Compartilhar → Adicionar à Tela de Início. Offline mostra apenas a tela de reconexão; edição offline e sincronização de fila não fazem parte desta versão.
+O APK Android inicial é uma Trusted Web Activity assinada, publicada no botão **Baixar aplicativo Android** da tela de acesso, com QR para abrir o mesmo download. Na primeira instalação, o Android pode pedir permissão para instalar apps baixados pelo navegador. Acesse com a conta Ritmo de sempre. Confira [instalação, assinatura, checksum e limites do app Android](docs/android-apk.md). O app depende do site e não torna a gravação de conversa confiável em segundo plano.
 
-O controle **Usar Ritmo como aplicativo** fica na tela de acesso, na lateral do desktop e no **Menu** do celular, sem cobrir atividades. Ao receber o evento real `beforeinstallprompt`, ele oferece **Instalar Ritmo**. Sem autorização do navegador, mostra instruções de instalação ou atalho; não simula uma instalação. A disponibilidade no Android depende do navegador e de eventuais instalações já existentes no aparelho. O manifesto web não define o SDK do pacote Android gerado pelo navegador.
+O controle separado **Instalar versão web (PWA)** continua disponível na tela de acesso, na lateral do desktop e no **Menu** do celular para quem prefere a instalação do navegador. No iOS, use Safari → Compartilhar → Adicionar à Tela de Início. Offline mostra apenas a tela de reconexão; edição offline e sincronização de fila não fazem parte desta versão.
 
 ## Arquitetura e isolamento
 
