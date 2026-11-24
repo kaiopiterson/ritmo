@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {useConfirmation} from './confirmation';
 import MobileMenu from './mobile-menu';
-import {InstallEntry} from './pwa-install';
+import {AndroidDownloadEntry,InstallEntry} from './pwa-install';
 import NextStep from './next-step';
 import AccountAccess, {GoogleAccess} from './google-access';
 import Modal from './modal';
@@ -323,7 +323,7 @@ export default function Home() {
       <Brand /><div className="workspace-label">SEU ESPAÇO PESSOAL</div>
       <nav aria-label="Navegação principal">{nav.map(n => <button key={n.id} aria-label={n.label} title={n.label} aria-current={view===n.id?'page':undefined} className={view === n.id ? 'nav-item selected' : 'nav-item'} onClick={() => navigate(n.id)}><n.icon size={19} /><span>{n.label}</span>{n.id === 'overview' && <small>{pending.length}</small>}</button>)}</nav>
       <div className="sidebar-tip"><div className="tip-icon"><Leaf size={23} /></div><h3>Consistência, sem pressa.</h3><p>Pequenos passos também<br />levam você mais longe.</p><span>Um dia de cada vez <ArrowRight size={14} /></span></div>
-      <div className="sidebar-bottom"><InstallEntry className="nav-item"/><button className="nav-item" onClick={()=>setAccountAccessOpen(true)}>Conta e acesso</button><button className="nav-item" aria-pressed={reminders.enabled} title={reminders.enabled ? 'Toque para desligar os lembretes neste aparelho' : undefined} onClick={toggleReminders}><Bell size={18} />{reminders.enabled ? 'Lembretes ativos' : 'Ativar lembretes'}</button>{reminders.push === 'on' && <button className="nav-item" onClick={testReminder}><Bell size={18} />Testar aviso</button>}<div className="profile"><span className="avatar">{data.user.name[0].toUpperCase()}</span><div><strong>{data.user.name}</strong><small>Seu espaço, seu ritmo</small></div><button className="icon-button" aria-label="Sair" onClick={() => run(logout)}><LogOut size={17} /></button></div></div>
+      <div className="sidebar-bottom"><AndroidDownloadEntry className="nav-item android-download-entry"/><InstallEntry className="nav-item"/><button className="nav-item" onClick={()=>setAccountAccessOpen(true)}>Conta e acesso</button><button className="nav-item" aria-pressed={reminders.enabled} title={reminders.enabled ? 'Toque para desligar os lembretes neste aparelho' : undefined} onClick={toggleReminders}><Bell size={18} />{reminders.enabled ? 'Lembretes ativos' : 'Ativar lembretes'}</button>{reminders.push === 'on' && <button className="nav-item" onClick={testReminder}><Bell size={18} />Testar aviso</button>}<div className="profile"><span className="avatar">{data.user.name[0].toUpperCase()}</span><div><strong>{data.user.name}</strong><small>Seu espaço, seu ritmo</small></div><button className="icon-button" aria-label="Sair" onClick={() => run(logout)}><LogOut size={17} /></button></div></div>
     </aside>
 
     <main className="main">
@@ -331,7 +331,7 @@ export default function Home() {
       {syncProblem&&<div className="sync-notice" role="status"><div><strong>{syncProblem}</strong><p>Seus registros confirmados continuam salvos. Tente atualizar antes de fazer novas alterações.</p></div><button className="secondary" onClick={()=>void refresh()}>Tentar novamente</button></div>}
       {error && <div className="error-banner" role="alert"><span>{error}</span><div className="error-actions">{aiFailure && <button className="review-ai-button" onClick={() => { setAssistantSettingsOpen(true); setError(''); }}>Revisar minha IA</button>}<button aria-label="Fechar aviso" onClick={() => setError('')}><X size={16} /></button></div></div>}
       <div className="page-content">
-        <div className="page-heading"><div><div className="eyebrow"><span />{new Date(now * 1000).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</div><h1 id="page-title" tabIndex={-1}>{surface.heading}</h1><p>{surface.description}</p></div>{view !== 'ideas' && view !== 'conversations' && view !== 'projects' && (view!=='overview'||pending.length>0||data.projects.length>0) && <button className="secondary" onClick={() => setTaskModal('new')}><Plus size={18} />Nova atividade</button>}</div>
+        <div className="page-heading"><div><div className="eyebrow"><span />{new Date(now * 1000).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</div><h1 id="page-title" tabIndex={-1}>{surface.heading}</h1><p>{surface.description}</p></div><div className="page-heading-actions">{view==='overview' && <AndroidDownloadEntry className="secondary android-download-entry"/>}{view !== 'ideas' && view !== 'conversations' && view !== 'projects' && (view!=='overview'||pending.length>0||data.projects.length>0) && <button className="secondary" onClick={() => setTaskModal('new')}><Plus size={18} />Nova atividade</button>}</div></div>
 
         {view === 'history' && <DayStats pending={todayTasks.filter(t=>t.status==='pending').length} focus={todayFocus} completed={completed.length}/>}
 

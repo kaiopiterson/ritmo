@@ -1,6 +1,6 @@
 # App Android do Ritmo
 
-O primeiro APK usa Trusted Web Activity e abre o Ritmo em tela cheia pelo Chrome. Ele reaproveita as contas, a agenda e os dados sincronizados do site. O arquivo público é `frontend/public/downloads/ritmo-android.apk`; a página de entrada exibe um botão de download e um QR para o mesmo endereço.
+O primeiro APK usa Trusted Web Activity e abre o Ritmo em tela cheia pelo Chrome. Ele reaproveita as contas, a agenda e os dados sincronizados do site. O arquivo público é `frontend/public/downloads/ritmo-android.apk`; a tela de acesso exibe um botão de download e um QR, e a experiência autenticada oferece o download em Meu dia e nos menus lateral e móvel.
 
 ## Instalação
 
