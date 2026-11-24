@@ -76,7 +76,10 @@ app = FastAPI(title='Ritmo · API de rotinas', lifespan=lifespan, docs_url=None,
 async def security(request: Request, call_next):
     if request.method not in ('GET', 'HEAD', 'OPTIONS'):
         origin = request.headers.get('origin')
-        if request.headers.get('x-ritmo-client') != 'web' or (origin and origin != os.getenv('APP_ORIGIN', 'http://localhost:3210')):
+        client = request.headers.get('x-ritmo-client')
+        browser_request = client == 'web' and (not origin or origin == os.getenv('APP_ORIGIN', 'http://localhost:3210'))
+        native_request = client == 'android' and not origin
+        if not (browser_request or native_request):
             return JSONResponse({'detail': 'Origem inválida. Atualize APP_ORIGIN se mudou o endereço.'}, status_code=403)
         raw_audio = request.method == 'PUT' and re.fullmatch(r'/conversations/[^/]+/recordings/[^/]+/blocks/[0-9]+', request.url.path)
         limit = 256*1024 if raw_audio else 32768
@@ -101,7 +104,10 @@ DB = Annotated[Session, Depends(db_session)]
 
 
 def current_user(request: Request, db: DB):
+    authorization = request.headers.get('authorization', '')
     token = request.cookies.get('ritmo_session', '')
+    if request.headers.get('x-ritmo-client') == 'android' and authorization.startswith('Bearer '):
+        token = authorization[7:]
     login = db.get(LoginSession, hashlib.sha256(token.encode()).hexdigest())
     if not login or login.expires < time.time():
         raise HTTPException(401, 'Entre na sua conta')
@@ -191,6 +197,15 @@ def login_cookie(db, user, response, auth_provider='password'):
     response.set_cookie('ritmo_session', token, httponly=True, secure=os.getenv('COOKIE_SECURE', 'false').lower() == 'true', samesite='strict', max_age=7 * 86400, path='/')
 
 
+def login_token(db, user, auth_provider='password'):
+    token = secrets.token_urlsafe(48)
+    now = time.time()
+    for expired in db.exec(select(LoginSession).where(LoginSession.expires < now)).all():
+        db.delete(expired)
+    db.add(LoginSession(id=hashlib.sha256(token.encode()).hexdigest(), user_id=user.id, expires=now + 7 * 86400, auth_provider=auth_provider))
+    return token
+
+
 @app.post('/auth/register')
 def register(body: Credentials, request: Request, response: Response, db: DB):
     throttle(('register-global',), 60)
@@ -243,6 +258,29 @@ def login(body: Credentials, request: Request, response: Response, db: DB):
     return {'name': user.name}
 
 
+@app.post('/auth/android/login')
+def android_login(body: Credentials, db: DB):
+    throttle(('android-login-global',), 300)
+    throttle(('android-login-email', hashlib.sha256(body.email.encode()).hexdigest()), 10)
+    user = db.exec(select(User).where(User.email == body.email)).first()
+    valid = passwords.verify(body.password, user.password if user and user.password_login_enabled else DUMMY_HASH)
+    if not user or not user.password_login_enabled or not valid:
+        raise HTTPException(401, 'E-mail ou senha incorretos. Contas com acesso exclusivo do Google podem entrar pelo site do Ritmo.')
+    token = login_token(db, user)
+    db.commit()
+    return {'name': user.name, 'access_token': token, 'token_type': 'Bearer', 'expires_in': 7 * 86400}
+
+
+@app.post('/auth/android/logout')
+def android_logout(request: Request, db: DB, user: Account):
+    token = request.headers.get('authorization', '')[7:]
+    record = db.get(LoginSession, hashlib.sha256(token.encode()).hexdigest())
+    if record and record.user_id == user.id:
+        db.delete(record)
+        db.commit()
+    return {'ok': True}
+
+
 @app.post('/auth/logout')
 def logout(request: Request, response: Response, db: DB, user: Account):
     record = db.get(LoginSession, hashlib.sha256(request.cookies.get('ritmo_session', '').encode()).hexdigest())
@@ -255,6 +293,7 @@ def logout(request: Request, response: Response, db: DB, user: Account):
 
 
 app.include_router(google_auth.create_router(db_session, current_user, login_cookie, passwords, DUMMY_HASH, throttle))
+app.include_router(google_auth.create_android_router(db_session, login_token, throttle))
 
 
 class CategoryIn(BaseModel):

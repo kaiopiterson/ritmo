@@ -210,7 +210,7 @@ Para alterar a exposição em outra instalação, revise os pontos abaixo antes 
 - Criar as contas necessárias e ajustar `ALLOW_REGISTRATION=false` antes da publicação. Cadastros não têm verificação de e-mail nem recuperação de senha neste MVP.
 - Recriar apenas `api` após alterar essas variáveis. Não alterar bind de PostgreSQL nem criar publicação de porta para ele.
 
-O APK Android inicial é uma Trusted Web Activity assinada. **Meu dia** tem o botão de download e QR; a navegação lateral e o **Menu** do celular também oferecem o download. A tela de acesso exibe o QR. Na primeira instalação, o Android pode pedir permissão para instalar apps baixados pelo navegador. Acesse com a conta Ritmo de sempre. Confira [instalação, assinatura, checksum e limites do app Android](docs/android-apk.md). O app depende do site e não torna a gravação de conversa confiável em segundo plano.
+O APK Android inicial é uma Trusted Web Activity assinada. O download fica nos menus lateral e móvel após entrar na conta; não aparece mais na tela de acesso nem em **Meu dia**. Na primeira instalação, o Android pode pedir permissão para instalar apps baixados pelo navegador. Acesse com a conta Ritmo de sempre. Confira [instalação, assinatura, checksum e limites do app Android](docs/android-apk.md). O app depende do site e não torna a gravação de conversa confiável em segundo plano.
 
 O controle separado **Instalar versão web (PWA)** continua disponível na tela de acesso, na lateral do desktop e no **Menu** do celular para quem prefere a instalação do navegador. No iOS, use Safari → Compartilhar → Adicionar à Tela de Início. Offline mostra apenas a tela de reconexão; edição offline e sincronização de fila não fazem parte desta versão.
 

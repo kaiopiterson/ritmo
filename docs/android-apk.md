@@ -1,10 +1,12 @@
 # App Android do Ritmo
 
-O primeiro APK usa Trusted Web Activity e abre o Ritmo em tela cheia pelo Chrome. Ele reaproveita as contas, a agenda e os dados sincronizados do site. O arquivo público é `frontend/public/downloads/ritmo-android.apk`; Meu dia exibe o botão de download e um QR, a tela de acesso também exibe o QR, e os menus lateral e móvel oferecem o download.
+O APK atualmente publicado usa Trusted Web Activity e abre o Ritmo em tela cheia pelo Chrome. Ele reaproveita as contas, a agenda e os dados sincronizados do site. O arquivo público é `frontend/public/downloads/ritmo-android.apk`; o download fica somente nos menus lateral e móvel após entrar na conta. Não aparece na tela de acesso nem em Meu dia. A versão Kotlin nativa com widget está em desenvolvimento no repositório separado `ritmo-app`; ela ainda não substituiu o APK publicado.
+
+O backend preparado para o app nativo adiciona sessões Bearer revogáveis e login Google via Credential Manager com nonce de uso único; essa API ainda não está publicada. Para habilitar Google no Android, crie no Google Cloud um cliente OAuth do tipo Android para `software.cortexlab.ritmo` com SHA-1 `F4:B7:15:36:2C:82:A9:E9:0D:8B:D6:5D:4B:36:6B:7D:5D:09:4A:EB`, depois configure `GOOGLE_ANDROID_CLIENT_ID` no ambiente privado da API. O ID web existente continua como audiência do token. Cadastro e vínculo inicial de conta ainda acontecem pelo site.
 
 ## Instalação
 
-1. Baixe o APK em `https://ritmo.cortexlab.software/downloads/ritmo-android.apk` ou escaneie o QR exibido na página de entrada do Ritmo.
+1. Entre no Ritmo, abra o menu lateral (ou o menu móvel) e escolha **Baixar app Android**. O endereço direto é `https://ritmo.cortexlab.software/downloads/ritmo-android.apk`.
 2. Se o Android pedir, permita temporariamente a instalação de aplicativos pelo navegador que fez o download.
 3. Abra o Ritmo e entre com a mesma conta usada no site.
 
@@ -24,4 +26,4 @@ O artefato foi gerado pelo Bubblewrap e a assinatura APK v1, v2 e v3 foi validad
 
 Preserve `private/ritmo-release.p12` e as senhas em `private/signing.env` num backup privado e protegido. A chave é permanente: sem ela, versões novas não poderão atualizar esta instalação. Nunca inclua os arquivos de `private/` em Git, APK, QR ou mensagens.
 
-O APK é uma TWA e depende de conexão com o Ritmo. O timer pode ser reconstruído pelo app web, mas gravação de conversa em segundo plano continua sujeita às limitações do navegador. Uma versão com gravação nativa exige serviço Android de primeiro plano, permissão explícita e notificação persistente.
+O APK publicado é uma TWA e depende de conexão com o Ritmo. O timer pode ser reconstruído pelo app web, mas gravação de conversa em segundo plano continua sujeita às limitações do navegador. A versão nativa em desenvolvimento substitui a TWA como aplicativo Android e adiciona um widget de foco; gravação de conversa nativa continua fora do primeiro corte.

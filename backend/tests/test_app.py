@@ -8,7 +8,8 @@ from sqlalchemy.pool import StaticPool
 os.environ['DATABASE_URL'] = 'sqlite://'
 os.environ['AI_PROVIDER'] = 'local'
 from app import main
-from app.models import Timer, FocusLog, User
+from app.models import Timer, FocusLog, User, GoogleIdentity
+from app import google_auth
 
 HEADERS = {'X-Ritmo-Client': 'web', 'Origin': 'http://localhost:3210'}
 
@@ -58,6 +59,52 @@ def test_auth_cookie_and_logout(client):
     assert client.post('/auth/logout', json={}).status_code == 200
     assert client.get('/state').status_code == 401
     assert client.post('/auth/login', json={'accept_terms_version': 1, 'email': 'ana@example.com', 'password': 'uma-senha-forte-123'}).status_code == 200
+
+
+def test_android_bearer_session_is_revocable(client):
+    signup(client)
+    android = TestClient(main.app, headers={'X-Ritmo-Client': 'android'})
+    login = android.post('/auth/android/login', json={'email': 'ana@example.com', 'password': 'uma-senha-forte-123'})
+    assert login.status_code == 200, login.text
+    token = login.json()['access_token']
+    assert login.json()['token_type'] == 'Bearer'
+
+    headers = {'X-Ritmo-Client': 'android', 'Authorization': f'Bearer {token}'}
+    state = android.get('/state', headers=headers)
+    assert state.status_code == 200
+    assert state.json()['user']['email'] == 'ana@example.com'
+    assert android.post('/auth/android/logout', headers=headers).status_code == 200
+    assert android.get('/state', headers=headers).status_code == 401
+
+    # Browser requests cannot opt into the native no-Origin write path.
+    invalid = TestClient(main.app, headers={'X-Ritmo-Client': 'android', 'Origin': 'https://attacker.invalid'})
+    assert invalid.post('/auth/android/login', json={'email': 'ana@example.com', 'password': 'uma-senha-forte-123'}).status_code == 403
+
+
+def test_android_google_uses_one_use_nonce_for_linked_identity(client, monkeypatch):
+    signup(client)
+    monkeypatch.setenv('GOOGLE_CLIENT_ID', 'web-client.apps.googleusercontent.com')
+    monkeypatch.setenv('GOOGLE_CLIENT_SECRET', 'sufficiently-long-test-secret')
+    monkeypatch.setenv('GOOGLE_ANDROID_CLIENT_ID', 'android-client.apps.googleusercontent.com')
+    with Session(main.engine) as db:
+        user = db.exec(select(User).where(User.email == 'ana@example.com')).first()
+        db.add(GoogleIdentity(subject='google-subject-test', user_id=user.id, email=user.email))
+        db.commit()
+
+    claims = {}
+    monkeypatch.setattr(google_auth.id_token, 'verify_oauth2_token', lambda *_args, **_kwargs: claims.copy())
+    native = TestClient(main.app, headers={'X-Ritmo-Client': 'android'})
+    challenge = native.get('/auth/android/google/challenge')
+    assert challenge.status_code == 200, challenge.text
+    data = challenge.json()
+    assert data['server_client_id'] == 'web-client.apps.googleusercontent.com'
+    claims.update({'sub': 'google-subject-test', 'email': 'ana@example.com', 'email_verified': True,
+        'nonce': data['nonce'], 'azp': 'android-client.apps.googleusercontent.com'})
+    login = native.post('/auth/android/google/login', json={'state': data['state'], 'id_token': 'test-token'})
+    assert login.status_code == 200, login.text
+    headers = {'X-Ritmo-Client': 'android', 'Authorization': f"Bearer {login.json()['access_token']}"}
+    assert native.get('/state', headers=headers).status_code == 200
+    assert native.post('/auth/android/google/login', json={'state': data['state'], 'id_token': 'test-token'}).status_code == 400
 
 
 def test_cross_account_isolation(client):
