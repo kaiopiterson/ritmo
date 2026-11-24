@@ -6,6 +6,10 @@ O ambiente executava `e5807fc` (criação de atividade no projeto, migração 12
 
 O Compose tinha uma mudança local sem commit, Cloudflare `2026.11.0` → `2026.11.1`, já aplicada no contêiner. Foi preservada na entrega de alinhamento, sem reiniciar o conector nem alterar suas rotas.
 
+## Publicação do APK — 24/11/2026
+
+O PR #10 foi integrado no commit `03aa5d7`. O frontend executa essa revisão; a API permanece em `9602b74`, sem mudanças de backend nesta publicação. Não houve migração, build/recriação de API, banco ou túnel. O container web ficou saudável após o rebuild. As rotas públicas do APK (`/downloads/ritmo-android.apk`), QR e `/.well-known/assetlinks.json` retornaram HTTP 200, o certificado aponta para `software.cortexlab.ritmo` e o hash do artefato servido confere. O APK ainda depende de validação em aparelho Android.
+
 ## Identificação de build
 
 API e web recebem `RITMO_REVISION` no build, registram o SHA na etiqueta OCI `org.opencontainers.image.revision` e o retornam em `/api/version` e `/version`. As respostas trazem apenas serviço/revisão, sem autenticação ou dados pessoais, com `Cache-Control: no-store`.

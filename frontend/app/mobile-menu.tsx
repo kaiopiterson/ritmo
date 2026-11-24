@@ -2,7 +2,7 @@
 
 import {useCallback, useEffect, useId, useRef, useState} from 'react';
 import {Bell, Check, LogOut, Menu, X, type LucideIcon} from 'lucide-react';
-import {InstallEntry} from './pwa-install';
+import {AndroidDownloadEntry,InstallEntry} from './pwa-install';
 import {keepDialogFocus} from './dialog-keyboard';
 
 type Item = {id: string; label: string; icon: LucideIcon};
@@ -41,6 +41,7 @@ export default function MobileMenu({items, view, select, name, busy, notificatio
         <item.icon size={21} aria-hidden="true"/><span><strong>{item.label}</strong><small>{purposes[item.id]}</small></span>{item.id === view && <Check size={17} aria-hidden="true"/>}
       </button>)}</nav>
       <section className="mobile-menu-account" aria-label="Sua conta"><p>Na conta de <strong>{name}</strong></p>
+        <AndroidDownloadEntry className="mobile-menu-utility android-download-entry" beforeDownload={close}/>
         <InstallEntry className="mobile-menu-utility" beforeOpen={close}/>
         <button type="button" className="mobile-menu-utility" disabled={busy} onClick={()=>{close();openAccount();}}>Conta e acesso</button>
         <button type="button" className="mobile-menu-utility" aria-pressed={notifications} disabled={busy} onClick={() => {close(); enableNotifications();}}><Bell size={18}/>{notifications ? 'Lembretes ativos · desligar' : 'Ativar lembretes'}</button>
