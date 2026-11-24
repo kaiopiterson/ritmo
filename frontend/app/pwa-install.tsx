@@ -9,12 +9,12 @@ type InstallPrompt = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 };
 
-type Installation = {ready: boolean; installed: boolean; available: boolean; open: () => void};
+type Installation = {ready: boolean; installed: boolean; available: boolean; android: boolean; open: () => void};
 const InstallationContext = createContext<Installation | null>(null);
 export function InstallEntry({className='', beforeOpen}: {className?: string; beforeOpen?: () => void}) {
   const value=useContext(InstallationContext);
   if (!value?.ready || value.installed) return null;
-  return <button type="button" className={className} aria-label="Usar Ritmo como aplicativo" onClick={() => {beforeOpen?.(); value.open();}}><Smartphone size={18} aria-hidden="true"/>Usar Ritmo como aplicativo{value.available && <span className="pwa-ready-dot" aria-label="Instalação disponível"/>}</button>;
+  return <button type="button" className={className} aria-label="Usar a versão web do Ritmo como aplicativo" onClick={() => {beforeOpen?.(); value.open();}}><Smartphone size={18} aria-hidden="true"/>{value.android ? 'Instalar versão web (PWA)' : 'Usar Ritmo como aplicativo'}{value.available && <span className="pwa-ready-dot" aria-label="Instalação disponível"/>}</button>;
 }
 export default function PwaInstall({children}: {children: ReactNode}) {
   const [ready, setReady] = useState(false);
@@ -24,6 +24,7 @@ export default function PwaInstall({children}: {children: ReactNode}) {
   const [installing, setInstalling] = useState(false);
   const [message, setMessage] = useState('');
   const [ios, setIos] = useState(false);
+  const [android, setAndroid] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const close = useCallback(() => {
@@ -46,6 +47,7 @@ export default function PwaInstall({children}: {children: ReactNode}) {
     const complete = () => { setInstalled(true); setPrompt(null); close(); };
     updateMode();
     setIos(/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+    setAndroid(/Android/i.test(navigator.userAgent));
     setReady(true);
     window.addEventListener('beforeinstallprompt', capture);
     window.addEventListener('appinstalled', complete);
@@ -80,7 +82,7 @@ export default function PwaInstall({children}: {children: ReactNode}) {
     } finally { setInstalling(false); }
   }
 
-  const value=useMemo(()=>({ready,installed,available:!!prompt,open:openInstall}),[ready,installed,prompt,openInstall]);
+  const value=useMemo(()=>({ready,installed,available:!!prompt,android,open:openInstall}),[ready,installed,prompt,android,openInstall]);
 
   return <InstallationContext.Provider value={value}>{children}
     {open && <dialog ref={dialog} className="modal pwa-dialog" aria-labelledby="pwa-title" onKeyDown={keepDialogFocus} onCancel={event => {event.preventDefault(); close();}}>
