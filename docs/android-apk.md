@@ -1,6 +1,6 @@
 # App Android do Ritmo
 
-O APK nativo Kotlin/Jetpack Compose 1.1.0 (código 3) está publicado. Ele mantém o pacote e o certificado do TWA anterior, então pode atualizar a instalação existente. O download continua somente nos menus lateral e móvel após login; não aparece na tela de acesso nem em Meu dia. O caminho e o botão permanecem `/downloads/ritmo-android.apk` e **Baixar app Android**.
+O APK nativo Kotlin/Jetpack Compose 1.2.0 (código 4) está publicado. Ele mantém o pacote e o certificado do TWA anterior, então pode atualizar a instalação existente. O download continua somente nos menus lateral e móvel após login; não aparece na tela de acesso nem em Meu dia. O caminho e o botão permanecem `/downloads/ritmo-android.apk` e **Baixar app Android**.
 
 Os endpoints Bearer revogáveis e login Google nativo estão na API publicada (PR #13). O login por senha está disponível; o login Google via Credential Manager ainda precisa do cliente OAuth Android e de `GOOGLE_ANDROID_CLIENT_ID` no ambiente privado da API, variável que hoje está ausente. O ID web existente continua como audiência do token. O procedimento para habilitar o ID está em [Acesso com Google](acesso-google.md). Cadastro e vínculo inicial de conta ainda acontecem pelo site.
 
@@ -20,7 +20,15 @@ O Android pode mostrar um aviso porque a instalação é feita diretamente pelo 
 - SHA-256 do APK inicial: `680CC67D36A5A3E82AD2E0323D23863DF7E8D8AB501414862A028BC35BCBC65A`
 - Associação Android: `https://ritmo.cortexlab.software/.well-known/assetlinks.json`
 
-## APK nativo publicado 1.1.0
+## APK nativo publicado 1.2.0
+
+- Fonte: `kaiopiterson/ritmo-app` na revisão `8fbb21a2c77ddde1402238f8dfdeaab2344bb774` (main atual).
+- Pacote `software.cortexlab.ritmo`, versão `1.2.0`, código `4`; APK assinado de aproximadamente 2,2 MB.
+- SHA-256: `458c5268546f45cb596f83508aca5db9fb2142b6a8f3e352a003cb5d62ca94f5`.
+- A assinatura corresponde à versão anterior, permitindo atualizar a instalação existente. O mesmo endereço de download e QR continuam válidos.
+- Build release local concluído e assinatura/pacote/versão conferidos. A instalação física e o login Google Android ainda precisam de validação/configuração.
+
+## Histórico do APK nativo 1.1.0
 
 - PR Android: `https://github.com/kaiopiterson/ritmo-app/pull/1` (integrado; CI de debug/release aprovado).
 - Pacote: `software.cortexlab.ritmo`; código de versão: `3`.
