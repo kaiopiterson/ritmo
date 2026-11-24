@@ -17,6 +17,18 @@ O código de cadastro, entrada e vínculo explícito está preparado. A autentic
 
 Guarde uma cópia protegida de `.env.google` junto às demais credenciais de recuperação. Não imprima os valores em logs ou relatórios. Se o segredo for trocado no Console, atualize o arquivo privado e recrie a API.
 
+## Habilitar login Google no APK nativo
+
+O APK nativo 1.1.0 já está publicado. Login por senha funciona; o Credential Manager só fica habilitado quando `GOOGLE_ANDROID_CLIENT_ID` estiver configurado no servidor.
+
+1. No Google Cloud Console, crie um cliente OAuth do tipo **Android** para o pacote `software.cortexlab.ritmo`.
+2. Use o SHA-1 do certificado de release: `F4:B7:15:36:2C:82:A9:E9:0D:8B:D6:5D:4B:36:6B:7D:5D:09:4A:EB`.
+3. Preserve `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` do cliente Web existente. Acrescente o ID do cliente Android ao `.env.google` privado como `GOOGLE_ANDROID_CLIENT_ID=<ID do cliente Android>`. `.env.google.example` mostra a variável vazia; nunca grave IDs reais ou segredos no Git.
+4. Recrie somente a API do Ritmo (`docker compose up -d --no-deps api` no diretório do projeto). Não é necessária migração, mudança de banco ou túnel.
+5. Confirme que `GET /api/auth/android/google/challenge` retorna HTTP 200 e um desafio de uso único; depois teste a entrada no APK. Esse teste verifica a configuração, mas não substitui a validação de login num aparelho real.
+
+O ID Android é um identificador OAuth público, mas deve permanecer na configuração do servidor. O APK usa o client ID Web como audiência do token e o servidor confere também o cliente Android autorizado (`azp`).
+
 ## Como entram as contas existentes
 
 Uma pessoa com conta Ritmo entra primeiro com a senha atual, abre **Conta e acesso**, confirma a senha e escolhe o Google. O vínculo só termina se a sessão original continuar ativa e for a mesma que começou o fluxo. Uma conta Google já associada a outro Ritmo não pode ser transferida.
