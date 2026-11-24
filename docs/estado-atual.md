@@ -40,11 +40,11 @@ Schema 10 acrescenta `AssistantMessage.surface` e índice; mensagens antigas per
 
 Atualização publicada em 22/11/2026 somente nos serviços API/web do Ritmo. Conferência pública HTTPS aprovou os sete perfis de área, privacidade do contexto de Ideias, proteção de propriedade, bloqueio da IA na conversa a dois, títulos dos menus e ausência de rolagem automática. Não chamou a IA nem o microfone. API, web e banco saudáveis; schema 10 confirmado; banco, volumes e túnel preservados.
 
-Em 24/11/2026 o PR #13 publicou a API (`f7f2cda`) e o PR #14 publicou o APK nativo 1.1.0 no web (`ed24693`); API, banco, volume e túnel permanecem sem alteração nesta atualização do APK. A publicação 1.2.0 do APK será feita mantendo o mesmo serviço web e endereço de download, sem migração de banco.
+Em 24/11/2026 o PR #13 publicou a API (`f7f2cda`), o PR #14 publicou o APK 1.1.0 e o PR #16 atualizou o download para o APK nativo 1.2.0 (código 4). A imagem web em execução foi construída da revisão `a63ea3c2f2c214ad7b013025eea6c4e027e1d582`; `https://ritmo.cortexlab.software/version` confirma essa revisão e o download HTTPS confere com SHA-256 `458c5268546f45cb596f83508aca5db9fb2142b6a8f3e352a003cb5d62ca94f5`. O certificado de assinatura foi conferido e é o mesmo da versão anterior. Somente o contêiner web foi recriado; API `b9b7e8bc`, banco `7b066980` e túnel `7d993c55` mantiveram seus IDs, sem migração.
 
 ## Limites e evolução
 
-- O APK Android é nativo; a versão 1.2.0 está preparada para publicação. Login por senha, agenda de foco e widget estão disponíveis; o escopo restante continua no site. A API/Bearer já está publicada. O cliente OAuth Android ainda não está configurado; não foi feito teste em aparelho físico.
+- O APK Android nativo 1.2.0 está publicado. Login por senha, agenda de foco e widget estão disponíveis; o escopo restante continua no site. A API/Bearer já está publicada. O cliente OAuth Android ainda não está configurado; não foi feito teste em aparelho físico.
 - Rotina é agrupamento; repetição diária/semanal automática ainda não implementada.
 - Lembretes com a página fechada dependem de evolução com push/agendamento. Tela acordada é tentativa quando a plataforma permite; não impede fechamento pelo sistema ou usuário.
 - Timer é recuperável por horários persistidos. Microfone pode parar ao fechar, bloquear ou suspender o navegador e não reinicia sozinho ao reabrir. Lacunas de captura precisam permanecer visíveis.
