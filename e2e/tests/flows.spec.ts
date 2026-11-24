@@ -429,7 +429,7 @@ test('menu nomeado alcança todos os espaços, fecha com Escape e permite sair',
 
 test('instalação na tela de acesso só solicita o prompt após clique explícito', async ({page}) => {
   await page.goto('/');
-  const entry = page.getByRole('button', {name: 'Usar Ritmo como aplicativo', exact: true});
+  const entry = page.getByRole('button', {name: 'Usar a versão web do Ritmo como aplicativo', exact: true});
   await expect(entry).toBeVisible();
   await page.evaluate(() => {
     const local = window as unknown as {__installCalls: number};
@@ -466,7 +466,7 @@ test('ajuda de instalação fica nos controles e não cobre a atividade', async 
   const trigger = page.getByRole('button', {name: 'Abrir menu', exact: true});
   const mobile = await trigger.isVisible();
   if (mobile) await trigger.click();
-  const entry = page.getByRole('button', {name: 'Usar Ritmo como aplicativo', exact: true});
+  const entry = page.getByRole('button', {name: 'Usar a versão web do Ritmo como aplicativo', exact: true});
   await entry.click();
   const dialog = page.getByRole('dialog', {name: 'Ritmo no seu celular', exact: true});
   await expect(dialog).toBeVisible();
