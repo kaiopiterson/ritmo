@@ -139,6 +139,9 @@ summary { min-height: 44px; padding-block: 10px; }
 .android-download-entry { display: flex; text-decoration: none; }
 .page-heading-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 9px; }
 .page-heading-actions .android-download-entry { font-size: 11px; }
+.android-download-qr-inline { position: relative; }
+.android-download-qr-inline summary { min-width: 44px; border: 1px solid var(--line); border-radius: 7px; color: #48643f; cursor: pointer; font-size: 11px; text-align: center; }
+.android-download-qr-inline img { position: absolute; z-index: 30; top: calc(100% + 8px); right: 0; width: 176px; height: auto; padding: 7px; border: 1px solid var(--line); border-radius: 9px; background: white; box-shadow: 0 8px 24px #203b2b24; }
 @media(max-width:520px) { .android-download-card { flex-direction: column; } .android-download-qr { flex-basis: auto; width: 100%; text-align: left; } .android-download-qr img { margin-left: 0; } }
 .page-heading h1:focus-visible { outline: 2px solid #658a76; outline-offset: 5px; }
 @media (max-width: 760px) {
