@@ -19,7 +19,7 @@ Guarde uma cópia protegida de `.env.google` junto às demais credenciais de rec
 
 ## Habilitar login Google no APK nativo
 
-O APK nativo 1.4.0 já está publicado; login por senha funciona até configurar o cliente Android. Login por senha funciona; o Credential Manager só fica habilitado quando `GOOGLE_ANDROID_CLIENT_ID` estiver configurado no servidor.
+O APK nativo 1.4.1 já está publicado; login por senha funciona até configurar o cliente Android. Login por senha funciona; o Credential Manager só fica habilitado quando `GOOGLE_ANDROID_CLIENT_ID` estiver configurado no servidor.
 
 1. No Google Cloud Console, crie um cliente OAuth do tipo **Android** para o pacote `software.cortexlab.ritmo`.
 2. Use o SHA-1 do certificado de release: `F4:B7:15:36:2C:82:A9:E9:0D:8B:D6:5D:4B:36:6B:7D:5D:09:4A:EB`.

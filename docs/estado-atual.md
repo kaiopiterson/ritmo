@@ -1,10 +1,10 @@
 # Estado atual do Ritmo
 
-Referência: 24/11/2026. Acesso: https://ritmo.cortexlab.software. Repositório: https://github.com/kaiopiterson/ritmo.
+Referência: 25/11/2026. Acesso: https://ritmo.cortexlab.software. Repositório: https://github.com/kaiopiterson/ritmo.
 
 Autenticação Google integrada no PR #9, commit `9602b74`, e publicada em API/web. Cadastro, login por identidade Google verificada e vínculo explícito para contas existentes estão disponíveis quando o cliente OAuth privado está configurado. A migração aditiva 13 está aplicada. CI aprovou 305 testes de backend e 40 de navegador, Ruff, TypeScript e build. A primeira autenticação real deve ser validada no navegador com uma conta Google permitida na tela de consentimento. [Configuração, fluxo de contas e privacidade](acesso-google.md) · [Atualização manual pelo GitHub](atualizacao-manual.md).
 
-O APK nativo Kotlin/Jetpack Compose 1.4.0 (código 6), construído da `main` de `kaiopiterson/ritmo-app` (`1a3b62fec5ddce6ddc2df9beb2f8b7058bba5e61`), foi publicado mantendo pacote, certificado, URL e botão existentes. SHA-256 do APK público: `d85f57a7032386e5935a110f5f1a4472bfefd8a889e594ab7dd6143fdab94fa2`. CI Android e build release local passaram; pacote, versão e assinatura foram conferidos. A gravação/transcrição em aparelho Android ainda precisa ser validada fisicamente. Login Google nativo segue dependendo de `GOOGLE_ANDROID_CLIENT_ID`; acesso por senha funciona. [Instalação, checksum, Google Android e limites](android-apk.md) · [Preparar OAuth Android](acesso-google.md).
+O APK nativo Kotlin/Jetpack Compose 1.4.1 (código 7), construído da `main` atual de `kaiopiterson/ritmo-app` (`9a1421bdecb4bca1d26237595c16a61f74199917`) com o release versionado em `1a1c35bf624e33473621ba7ee35eb36f0caa72a9`, foi publicado mantendo pacote, certificado, URL e botão existentes. SHA-256 do APK: `a7304598f299751456b84327ede28ab1ae085b4f905cb1f1288da3331ac767ca`. Build release local passou; pacote, versão e assinatura foram conferidos. A gravação/transcrição em aparelho Android ainda precisa ser validada fisicamente. Login Google nativo segue dependendo de `GOOGLE_ANDROID_CLIENT_ID`; acesso por senha funciona. [Instalação, checksum, Google Android e limites](android-apk.md) · [Preparar OAuth Android](acesso-google.md).
 
 Conferência que motivou a entrega de alinhamento: PR #6 integrado na main em `cf39777`, com árvore idêntica à fonte `e5807fc` já publicada. API/web saudáveis, migração 12 e arquivos Python da API conferidos. Conector já aplicado em `2026.11.1`; o ajuste local de Compose foi preservado. A identificação de build e a auditoria permitem verificar o estado efetivo das imagens nas próximas publicações, sem depender deste retrato histórico. [Consulta atual, estado confirmado e limites](alinhamento-de-versoes.md).
 
@@ -40,11 +40,11 @@ Schema 10 acrescenta `AssistantMessage.surface` e índice; mensagens antigas per
 
 Atualização publicada em 22/11/2026 somente nos serviços API/web do Ritmo. Conferência pública HTTPS aprovou os sete perfis de área, privacidade do contexto de Ideias, proteção de propriedade, bloqueio da IA na conversa a dois, títulos dos menus e ausência de rolagem automática. Não chamou a IA nem o microfone. API, web e banco saudáveis; schema 10 confirmado; banco, volumes e túnel preservados.
 
-Em 24/11/2026 o PR #13 publicou a API (`f7f2cda`), o PR #14 publicou o APK 1.1.0, o PR #16 publicou 1.2.0, o PR #18 publicou 1.3.0 e o PR #19 atualizou o download para 1.4.0 (código 6). O arquivo HTTPS confere com SHA-256 `d85f57a7032386e5935a110f5f1a4472bfefd8a889e594ab7dd6143fdab94fa2` e mantém o certificado da instalação anterior. Somente o contêiner web foi recriado; API, banco, volume e túnel foram preservados, sem migração.
+Em 24/11/2026 o PR #13 publicou a API (`f7f2cda`), o PR #14 publicou o APK 1.1.0, o PR #16 publicou 1.2.0, o PR #18 publicou 1.3.0 e o PR #19 publicou 1.4.0 (código 6). Em 25/11/2026, esta atualização substitui o download por 1.4.1 (código 7), SHA-256 `a7304598f299751456b84327ede28ab1ae085b4f905cb1f1288da3331ac767ca`, mantendo o certificado. Somente o contêiner web é atualizado; API, banco, volume e túnel permanecem preservados, sem migração.
 
 ## Limites e evolução
 
-- O APK Android nativo 1.4.0 está publicado. Login por senha, agenda de foco e widget estão disponíveis; o escopo restante continua no site. A API/Bearer já está publicada. O cliente OAuth Android ainda não está configurado; não foi feito teste em aparelho físico.
+- O APK Android nativo 1.4.1 está publicado. Login por senha, agenda de foco e widget estão disponíveis; o escopo restante continua no site. A API/Bearer já está publicada. O cliente OAuth Android ainda não está configurado; não foi feito teste em aparelho físico.
 - Rotina é agrupamento; repetição diária/semanal automática ainda não implementada.
 - Lembretes com a página fechada dependem de evolução com push/agendamento. Tela acordada é tentativa quando a plataforma permite; não impede fechamento pelo sistema ou usuário.
 - Timer é recuperável por horários persistidos. Microfone pode parar ao fechar, bloquear ou suspender o navegador e não reinicia sozinho ao reabrir. Lacunas de captura precisam permanecer visíveis.

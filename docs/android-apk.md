@@ -1,6 +1,6 @@
 # App Android do Ritmo
 
-O APK nativo Kotlin/Jetpack Compose 1.4.0 (código 6) está publicado. Ele mantém o pacote e o certificado do TWA anterior, então pode atualizar a instalação existente. O download continua somente nos menus lateral e móvel após login; não aparece na tela de acesso nem em Meu dia. O caminho e o botão permanecem `/downloads/ritmo-android.apk` e **Baixar app Android**.
+O APK nativo Kotlin/Jetpack Compose 1.4.1 (código 7) está publicado. Ele mantém o pacote e o certificado do TWA anterior, então pode atualizar a instalação existente. O download continua somente nos menus lateral e móvel após login; não aparece na tela de acesso nem em Meu dia. O caminho e o botão permanecem `/downloads/ritmo-android.apk` e **Baixar app Android**.
 
 Os endpoints Bearer revogáveis e login Google nativo estão na API publicada (PR #13). O login por senha está disponível; o login Google via Credential Manager ainda precisa do cliente OAuth Android e de `GOOGLE_ANDROID_CLIENT_ID` no ambiente privado da API, variável que hoje está ausente. O ID web existente continua como audiência do token. O procedimento para habilitar o ID está em [Acesso com Google](acesso-google.md). Cadastro e vínculo inicial de conta ainda acontecem pelo site.
 
@@ -20,14 +20,23 @@ O Android pode mostrar um aviso porque a instalação é feita diretamente pelo 
 - SHA-256 do APK inicial: `680CC67D36A5A3E82AD2E0323D23863DF7E8D8AB501414862A028BC35BCBC65A`
 - Associação Android: `https://ritmo.cortexlab.software/.well-known/assetlinks.json`
 
-## APK nativo publicado 1.4.0
+## APK nativo publicado 1.4.1
+
+- Fonte funcional: `kaiopiterson/ritmo-app` na `main` `9a1421bdecb4bca1d26237595c16a61f74199917`; release versionado na branch `release/android-1.4.1` (`1a1c35bf624e33473621ba7ee35eb36f0caa72a9`).
+- Pacote `software.cortexlab.ritmo`, versão `1.4.1`, código `7`; APK assinado de aproximadamente 2,4 MB.
+- SHA-256: `a7304598f299751456b84327ede28ab1ae085b4f905cb1f1288da3331ac767ca`.
+- Inclui o conteúdo da 1.4.0 e o ajuste mais recente no cabeçalho da agenda.
+- Certificado SHA-256: `1a7594a7a03816b273ad895a3f8a335107a491fcacd2350817d321cb1c4cd2b8`; mantém a assinatura da instalação anterior.
+- Build release local passou; pacote, versão e assinatura foram conferidos. A gravação, reconstrução do áudio e transcrição ainda precisam de validação física no aparelho.
+
+## Histórico do APK nativo 1.4.0
 
 - Fonte: `kaiopiterson/ritmo-app` na `main` `1a3b62fec5ddce6ddc2df9beb2f8b7058bba5e61`.
 - Pacote `software.cortexlab.ritmo`, versão `1.4.0`, código `6`; APK assinado de aproximadamente 2,4 MB.
 - SHA-256: `d85f57a7032386e5935a110f5f1a4472bfefd8a889e594ab7dd6143fdab94fa2`.
 - Inclui gravação Ogg/Opus durante conversa consentida, transcrição/revisão, convites e controles de privacidade; edição de ideias, projetos, tarefas, rotinas e conta; widgets 2×2 e 4×2 separados.
 - A gravação só funciona após autorização de áudio e transcrição pelas duas contas e início explícito da conversa. Android mantém notificação de microfone ativo; captura requer Android 10 ou posterior. O APK não grava atividades de foco.
-- CI Android e build release local passaram. Pacote, versão e assinatura foram conferidos. A gravação, reconstrução do áudio e transcrição ainda precisam de validação física no aparelho.
+- Build e assinatura locais foram validados. A gravação, reconstrução do áudio e transcrição ainda precisam de validação física no aparelho.
 
 ## Histórico do APK nativo 1.3.0
 

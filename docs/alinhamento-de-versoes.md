@@ -22,6 +22,10 @@ O PR #18 publica a revisão `1fa4758c75cf8c8aedd57bcc3f760ea0d68cf650` da `main`
 
 O PR #19 atualiza o download para a revisão `1a3b62fec5ddce6ddc2df9beb2f8b7058bba5e61` da `main` de `kaiopiterson/ritmo-app`, versão 1.4.0/código 6, no mesmo endereço HTTPS `/downloads/ritmo-android.apk`. SHA-256: `d85f57a7032386e5935a110f5f1a4472bfefd8a889e594ab7dd6143fdab94fa2`. O build Android e o release local passaram; pacote e certificado foram conferidos. A gravação e a transcrição Android ainda precisam de validação física. Somente o web é atualizado; API (`f7f2cda`), banco e túnel permanecem intactos, sem migração.
 
+## Publicação do APK 1.4.1 — 25/11/2026
+
+O APK foi compilado a partir da `main` atual do app (`9a1421bdecb4bca1d26237595c16a61f74199917`), com versionName 1.4.1 e versionCode 7 versionados no PR Android #8. SHA-256 do candidato: `a7304598f299751456b84327ede28ab1ae085b4f905cb1f1288da3331ac767ca`. Pacote e certificado de release coincidem com a instalação publicada. A conferência do site após a publicação registrará a revisão web efetiva.
+
 ## Identificação de build
 
 API e web recebem `RITMO_REVISION` no build, registram o SHA na etiqueta OCI `org.opencontainers.image.revision` e o retornam em `/api/version` e `/version`. As respostas trazem apenas serviço/revisão, sem autenticação ou dados pessoais, com `Cache-Control: no-store`.
