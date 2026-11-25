@@ -22,12 +22,12 @@ O Android pode mostrar um aviso porque a instalação é feita diretamente pelo 
 
 ## APK nativo publicado 1.4.1
 
-- Fonte funcional: `kaiopiterson/ritmo-app` na `main` `9a1421bdecb4bca1d26237595c16a61f74199917`; release versionado na branch `release/android-1.4.1` (`1a1c35bf624e33473621ba7ee35eb36f0caa72a9`).
+- Fonte: `kaiopiterson/ritmo-app` na `main` `728dfcfc005129a7af4b22762ec32063e3e88dfa` (PR #8). A revisão funcional anterior, `9a1421bdecb4bca1d26237595c16a61f74199917`, inclui o ajuste do cabeçalho da agenda.
 - Pacote `software.cortexlab.ritmo`, versão `1.4.1`, código `7`; APK assinado de aproximadamente 2,4 MB.
 - SHA-256: `a7304598f299751456b84327ede28ab1ae085b4f905cb1f1288da3331ac767ca`.
 - Inclui o conteúdo da 1.4.0 e o ajuste mais recente no cabeçalho da agenda.
 - Certificado SHA-256: `1a7594a7a03816b273ad895a3f8a335107a491fcacd2350817d321cb1c4cd2b8`; mantém a assinatura da instalação anterior.
-- Build release local passou; pacote, versão e assinatura foram conferidos. A gravação, reconstrução do áudio e transcrição ainda precisam de validação física no aparelho.
+- CI Android e build release local passaram; pacote, versão e assinatura foram conferidos. A gravação, reconstrução do áudio e transcrição ainda precisam de validação física no aparelho.
 
 ## Histórico do APK nativo 1.4.0
 

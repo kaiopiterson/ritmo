@@ -24,7 +24,7 @@ O PR #19 atualiza o download para a revisão `1a3b62fec5ddce6ddc2df9beb2f8b7058b
 
 ## Publicação do APK 1.4.1 — 25/11/2026
 
-O APK foi compilado a partir da `main` atual do app (`9a1421bdecb4bca1d26237595c16a61f74199917`), com versionName 1.4.1 e versionCode 7 versionados no PR Android #8. SHA-256 do candidato: `a7304598f299751456b84327ede28ab1ae085b4f905cb1f1288da3331ac767ca`. Pacote e certificado de release coincidem com a instalação publicada. A conferência do site após a publicação registrará a revisão web efetiva.
+O APK foi compilado a partir da revisão funcional `9a1421bdecb4bca1d26237595c16a61f74199917`; o versionName 1.4.1 e o versionCode 7 foram integrados no PR Android #8, commit `728dfcfc005129a7af4b22762ec32063e3e88dfa`. SHA-256 do APK: `a7304598f299751456b84327ede28ab1ae085b4f905cb1f1288da3331ac767ca`. O PR #20 foi integrado no commit `21669a1a7e4b52b810821fa0f9ff788dd26f7b88`. `/version` e o APK público HTTPS foram conferidos: revisão, versão, hash, pacote e certificado correspondem ao esperado. Somente o contêiner web foi recriado; API, PostgreSQL, volume e túnel mantiveram os IDs anteriores, sem migração. A imagem web anterior foi preservada para rollback.
 
 ## Identificação de build
 
