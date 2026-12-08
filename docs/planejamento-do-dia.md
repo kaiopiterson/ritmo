@@ -1,6 +1,6 @@
 # Planejamento do dia: nove melhorias em Meu dia
 
-Entrega preparada em 08/12/2026, ainda não publicada nem integrada. Branch `feat/nove-melhorias` em `kaiopiterson/ritmo` (API e web) e `kaiopiterson/ritmo-app` (Android).
+Entrega integrada nas branches `main`: PR #25 em `kaiopiterson/ritmo` (API e web) e PR #10 em `kaiopiterson/ritmo-app` (Android). A publicação no ambiente requer migração aditiva 15 e deploy coordenado de API e web. O APK 1.6.0 foi gerado; a publicação desse arquivo no menu de download é acompanhada separadamente.
 
 Continua o organizador pessoal (PR #22) com a mesma base: técnicas de organização usadas em terapia cognitivo-comportamental e metacognitiva com adultos com TDAH (Solanto et al., 2010, PMID 20231319; Cherkasova et al., 2016, PMID 28413900). É apoio à organização pessoal, não tratamento. Cada melhoria é uma hipótese de usabilidade a validar com pessoas; textos, botões e números são escolhas de implementação.
 
