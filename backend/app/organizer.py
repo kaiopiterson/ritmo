@@ -26,7 +26,7 @@ def _one_line(value: str) -> str:
 class StepIn(BaseModel):
     request_id: UUID
     text: str = PField(min_length=1, max_length=200)
-    origin: Literal['too_big', 'where_to_start'] = 'too_big'
+    origin: Literal['too_big', 'where_to_start', 'try'] = 'too_big'
 
     @field_validator('text')
     @classmethod

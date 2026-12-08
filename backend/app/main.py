@@ -41,7 +41,7 @@ from . import google_auth
 from . import assistant_registration
 from . import focus_policy
 from . import assistant_surfaces
-from . import organizer
+from . import organizer, planning
 
 DATABASE_URL = os.getenv('DATABASE_URL', 'sqlite:///./rotinas.db')
 engine = create_engine(DATABASE_URL, connect_args={'check_same_thread': False} if DATABASE_URL.startswith('sqlite') else {}, pool_pre_ping=True)
@@ -305,6 +305,15 @@ class CategoryIn(BaseModel):
 class RoutineIn(BaseModel):
     name: str = PField(min_length=1, max_length=80)
     description: str = PField(default='', max_length=1000)
+    # Optional: older clients omit it, and an edit without it keeps the saved choice.
+    track_duration: bool | None = None
+
+
+def routine_values(body):
+    values = body.model_dump()
+    if values['track_duration'] is None:
+        values.pop('track_duration')
+    return values
 
 
 @app.post('/categories')
@@ -319,7 +328,7 @@ def add_category(body: CategoryIn, db: DB, user: Account):
 
 @app.post('/routines')
 def add_routine(body: RoutineIn, db: DB, user: Account):
-    item = Routine(user_id=user.id, **body.model_dump())
+    item = Routine(user_id=user.id, **routine_values(body))
     db.add(item)
     touch(db, user)
     db.commit()
@@ -340,7 +349,7 @@ def edit_category(item_id: str, body: CategoryIn, db: DB, user: Account):
 @app.put('/routines/{item_id}')
 def edit_routine(item_id: str, body: RoutineIn, db: DB, user: Account):
     item = owned(db, Routine, item_id, user)
-    item.sqlmodel_update(body.model_dump())
+    item.sqlmodel_update(routine_values(body))
     db.add(item)
     touch(db, user)
     db.commit()
@@ -356,6 +365,11 @@ class TaskIn(BaseModel):
     break_minutes: int = PField(default=5, ge=5, le=60)
     priority: int = PField(default=2, ge=1, le=3)
     scheduled_at: float | None = PField(default=None, ge=0, le=4102444800)
+    # Migration 15. Older clients omit these fields; an edit then keeps what is saved.
+    prep_minutes: int | None = PField(default=None, ge=0, le=720)
+    prep_reminder: bool = False
+    fixed_time: bool = False
+    duration_unknown: bool = False
 
     @field_validator('title')
     @classmethod
@@ -363,6 +377,19 @@ class TaskIn(BaseModel):
         if not value.strip():
             raise ValueError('Informe um título')
         return value.strip()
+
+
+OPTIONAL_TASK_FIELDS = ('prep_minutes', 'prep_reminder', 'fixed_time', 'duration_unknown')
+
+
+def task_fields(body):
+    values = body.model_dump()
+    for key in OPTIONAL_TASK_FIELDS:
+        if key not in body.model_fields_set:
+            values.pop(key)
+    if values.get('prep_minutes') == 0:
+        values['prep_minutes'] = None
+    return values
 
 
 def check_refs(db, body, user):
@@ -390,7 +417,7 @@ def check_schedule(db, user, changes):
 @app.post('/tasks')
 def add_task(body: TaskIn, db: DB, user: Account):
     check_refs(db, body, user)
-    item = Task(user_id=user.id, **body.model_dump())
+    item = Task(user_id=user.id, **task_fields(body))
     db.add(item)
     db.flush()
     check_schedule(db, user, [])
@@ -421,7 +448,7 @@ def edit_task(task_id: str, body: TaskIn, db: DB, user: Account):
     timer = get_timer(db, user)
     if timer.task_id == task.id and timer.phase != 'idle':
         raise HTTPException(409, 'Encerre o timer antes de editar esta atividade')
-    return save_proposal(db, user, [{'action': 'edit', 'task_id': task_id, 'title': task.title, 'values': body.model_dump()}], 'Atualizar atividade: ' + task.title)
+    return save_proposal(db, user, [{'action': 'edit', 'task_id': task_id, 'title': task.title, 'values': task_fields(body)}], 'Atualizar atividade: ' + task.title)
 
 
 class ActionIn(BaseModel):
@@ -444,25 +471,27 @@ def task_action(task_id: str, body: ActionIn, db: DB, user: Account):
     return save_proposal(db, user, action_changes(db, user, task, body.action, body.delay_minutes), verbs[body.action] + ': ' + task.title)
 
 
-def plan_changes(db, user, start):
+def plan_changes(db, user, start, end=None, exclude=(), today_minutes=None):
     timer = get_timer(db, user)
-    tasks = [t for t in rows(db, Task, user) if t.status == 'pending' and not (timer.phase != 'idle' and t.id == timer.task_id)]
-    tasks.sort(key=lambda t: (t.priority, t.scheduled_at or float('inf'), t.created_at, t.id))
-    cursor = max(start,focus_policy.available_after_session(db,user,timer,time.time()))
-    changes = []
-    for task in tasks:
-        changes.append({'action': 'edit', 'task_id': task.id, 'title': task.title, 'values': {'scheduled_at': cursor}})
-        cursor += focus_policy.plan(task.minutes,task.break_minutes)['reserved_minutes'] * 60
-    return changes
+    return planning.plan_day(db, user, timer, time.time(), start, end, exclude, today_minutes)
 
 
 class PlanIn(BaseModel):
     start_at: float | None = PField(default=None, ge=0, le=4102444800)
+    # Optional (feature 8). Absent values keep the previous behavior: the rest of today, every pending activity.
+    end_at: float | None = PField(default=None, ge=0, le=4102444800)
+    exclude_task_ids: list[str] = PField(default_factory=list, max_length=500)
+    today_minutes: dict[str, int] = PField(default_factory=dict, max_length=500)
 
 
 @app.post('/plan')
 def plan(body: PlanIn, db: DB, user: Account):
-    return save_proposal(db, user, plan_changes(db, user, max(body.start_at or time.time(), time.time())), 'Organizar pendentes por prioridade, incluindo pausas')
+    if any(m < 1 or m > 240 for m in body.today_minutes.values()):
+        raise HTTPException(422, 'Informe a parte de hoje entre 1 e 240 minutos')
+    changes, capacity = plan_changes(db, user, max(body.start_at or time.time(), time.time()), body.end_at,
+        set(body.exclude_task_ids), body.today_minutes)
+    # Discarding the preview changes nothing: the calendar only moves after confirmation.
+    return {**save_proposal(db, user, changes, 'Organizar pendentes por prioridade, incluindo pausas'), 'capacity': capacity}
 
 
 def get_timer(db, user):
@@ -532,6 +561,7 @@ def start_timer(db, timer, task):
     now = time.time()
     focus_policy.require_recovered(db,db.get(User,task.user_id),now)
     block_seconds=focus_policy.task_plan(db,db.get(User,task.user_id),task)['next_block_seconds']
+    planning.clear_choice_for(db, task.user_id, task.id)
     timer.task_id = task.id
     timer.phase = 'focus'
     timer.running = True
@@ -555,6 +585,7 @@ def pause_timer(timer, now):
 
 
 app.include_router(organizer.create_router(db_session, current_user, get_timer, pause_timer, touch))
+app.include_router(planning.create_router(db_session, current_user, touch))
 
 
 @app.post('/proposals/{proposal_id}/confirm')
@@ -579,6 +610,9 @@ def confirm(proposal_id: str, db: DB, user: Account):
                 stop_timer(db, timer)
             task.status = 'done'
             task.completed_at = time.time()
+            planning.clear_choice_for(db, user.id, task.id)
+            db.flush()
+            planning.record_completion(db, user, task, task.completed_at)
         elif action == 'delete':
             if timer.task_id == task.id:
                 stop_timer(db, timer)
@@ -640,7 +674,8 @@ def state(db: DB, user: Account):
     dedicated = {}
     for log in logs:dedicated[log.task_id]=dedicated.get(log.task_id,0)+log.seconds
     task_values=[{**t.model_dump(),'focus_plan':focus_policy.plan(t.minutes,t.break_minutes,dedicated.get(t.id,0))} for t in tasks]
-    return {'assistant_registrations':assistant_registration.pending_all(db,user),'assistant_surfaces':assistant_surfaces.PROFILES,'assistant_threads':assistant_threads(db,user),'focus_recovery_until':focus_policy.recovery_until(db,user),'assistant_registration': assistant_registration.pending(db,user), 'account_terms': account_terms.state(db, user), 'user': {'name': user.name, 'email': user.email}, 'revision': user.revision, 'server_time': time.time(), 'tasks': task_values, 'categories': rows(db, Category, user), 'routines': rows(db, Routine, user), 'timer': timer, 'logs': logs[:500], 'total_focus_seconds': sum(x.seconds for x in logs), 'ideas': rows(db, Idea, user), 'projects': projects, 'task_projects': task_projects, 'conversations': conversations, 'ai_provider': connection_status(db, user)['provider'], 'assistant_messages': recent_messages(db, user, 40), 'assistant_settings': public_settings(db, user), **organizer.organizer_state(db, user)}
+    planning_values=planning.planning_state(db,user,time.time(),timer,tasks)
+    return {'assistant_registrations':assistant_registration.pending_all(db,user),'assistant_surfaces':assistant_surfaces.PROFILES,'assistant_threads':assistant_threads(db,user),'focus_recovery_until':focus_policy.recovery_until(db,user),'assistant_registration': assistant_registration.pending(db,user), 'account_terms': account_terms.state(db, user), 'user': {'name': user.name, 'email': user.email}, 'revision': user.revision, 'server_time': time.time(), 'tasks': task_values, 'categories': rows(db, Category, user), 'routines': rows(db, Routine, user), 'timer': timer, 'logs': logs[:500], 'total_focus_seconds': sum(x.seconds for x in logs), 'ideas': rows(db, Idea, user), 'projects': projects, 'task_projects': task_projects, 'conversations': conversations, 'ai_provider': connection_status(db, user)['provider'], 'assistant_messages': recent_messages(db, user, 40), 'assistant_settings': public_settings(db, user), **organizer.organizer_state(db, user), **planning_values}
 
 
 class ProjectIn(BaseModel):
@@ -707,7 +742,8 @@ class ProjectTaskIn(TaskIn):
 def create_project_task(project_id: str, body: ProjectTaskIn, db: DB, user: Account):
     project = owned(db, Project, project_id, user)
     receipt_id = hashlib.sha256(f'{user.id}:{body.request_id}'.encode()).hexdigest()
-    values = body.model_dump(exclude={'request_id', 'expected_project_version', 'as_next_action'})
+    # Optional planning fields enter the fingerprint only when sent, so retries from older clients still match.
+    values = {key: value for key, value in task_fields(body).items() if key not in {'request_id', 'expected_project_version', 'as_next_action'}}
     fingerprint = hashlib.sha256(json.dumps({**values, 'project_id': project.id,
         'expected_project_version': body.expected_project_version,
         'as_next_action': body.as_next_action}, sort_keys=True, separators=(',', ':')).encode()).hexdigest()

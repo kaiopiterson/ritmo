@@ -18,6 +18,8 @@ export const TOO_BIG_EXAMPLES = [
   {from: 'Fazer o relatório do mês', step: 'Abrir a planilha e copiar os números da semana 1'},
   {from: 'Arrumar a casa', step: 'Recolher a louça da sala e levar para a pia'},
 ];
+// "Quero só experimentar": one small step to see how it goes. Stopping afterwards is a valid outcome.
+export const TRY_EXAMPLES = ['Abrir um recibo e localizar o valor', 'Abrir o log e localizar o primeiro erro'];
 export const START_EXAMPLES = {
   work: ['Abrir o arquivo e ler só o primeiro parágrafo', 'Escrever o assunto do e-mail', 'Anotar a primeira dúvida para perguntar'],
   home: ['Separar a mochila', 'Deixar a roupa da escola na cadeira', 'Juntar as contas em um só lugar'],
@@ -26,7 +28,7 @@ export const START_EXAMPLES = {
 const when = (seconds: number) => new Date(seconds * 1000).toLocaleString('pt-BR', {weekday: 'short', hour: '2-digit', minute: '2-digit'});
 
 /** Latest open resume point first: the note stays tied to the activity that was interrupted. */
-export function ResumeCard({points, tasks, busy, resume}: {points: ResumePoint[]; tasks: Activity[]; busy: boolean; resume: (point: ResumePoint) => Promise<void>}) {
+export function ResumeCard({points, tasks, busy, resume, quiet = false}: {points: ResumePoint[]; tasks: Activity[]; busy: boolean; resume: (point: ResumePoint) => Promise<void>; quiet?: boolean}) {
   const open = points.filter(point => point.open && tasks.some(task => task.id === point.task_id)).sort((a, b) => b.created_at - a.created_at);
   const [showAll, setShowAll] = useState(false);
   if (!open.length) return null;
@@ -37,7 +39,8 @@ export function ResumeCard({points, tasks, busy, resume}: {points: ResumePoint[]
       <h2>{task.title}</h2>
       {point.note ? <p className="resume-note"><CornerDownRight size={15} aria-hidden="true"/><span>{point.note}</span></p> : <p className="resume-note muted">Pausa registrada sem anotação.</p>}
       <small>Interrompida {when(point.created_at)}{point.paused_timer ? ' · o bloco de foco ficou pausado' : ''}</small>
-      <button className="primary" disabled={busy} onClick={() => void resume(point)}><RotateCcw size={16}/>Retomar daqui</button>
+      {/* Another choice may be highlighted (today's intention or the next one chosen); then this stays available, not competing. */}
+      <button className={quiet ? 'secondary' : 'primary'} disabled={busy} onClick={() => void resume(point)}><RotateCcw size={16}/>Retomar daqui</button>
     </article>;})}
     {open.length > 1 && <button className="next-step-alternative" aria-expanded={showAll} onClick={() => setShowAll(value => !value)}>{showAll ? 'Mostrar só o mais recente' : `Ver outros ${open.length - 1} pontos de retomada`}</button>}
   </section>;
@@ -49,6 +52,7 @@ export function ActivitySupport({task, steps, points, outcome, inFocus, request,
   request: Request; refresh: () => Promise<void>; tone?: 'light' | 'dark';
 }) {
   const [dialog, setDialog] = useState<'stuck' | 'interrupt' | null>(null);
+  const [tryOutcome, setTryOutcome] = useState<string | null>(null);
   const [status, setStatus] = useState('');
   const [problem, setProblem] = useState('');
   const [saving, setSaving] = useState(false);
@@ -56,16 +60,28 @@ export function ActivitySupport({task, steps, points, outcome, inFocus, request,
   const current = own.find(step => !step.done);
   const lastDone = !current ? own.find(step => step.done) : undefined;
   const lastPoint = points.find(point => point.task_id === task.id && !point.open && point.note);
-  useEffect(() => {setStatus(''); setProblem('');}, [task.id]);
+  useEffect(() => {setStatus(''); setProblem(''); setTryOutcome(null);}, [task.id]);
   async function toggle(step: TaskStep) {
     setSaving(true); setProblem('');
-    try {await request('/steps/' + step.id, {expected_version: step.version, done: !step.done}, 'PUT'); setStatus(step.done ? 'Passo reaberto.' : 'Passo feito. A atividade continua aberta até você concluí-la.'); await refresh();}
+    try {
+      await request('/steps/' + step.id, {expected_version: step.version, done: !step.done}, 'PUT');
+      setStatus(step.done ? 'Passo reaberto.' : 'Passo feito. A atividade continua aberta até você concluí-la.');
+      setTryOutcome(!step.done && step.origin === 'try' ? step.id : null);
+      await refresh();
+    }
     catch (e) {setProblem((e as Error).message);}
     finally {setSaving(false);}
   }
   return <div className={'activity-support ' + tone} aria-label={`Apoio para ${task.title}`} role="group">
     {current && <div className="support-step"><button className="task-check" disabled={saving} aria-label={`Marcar como feito: ${current.text}`} onClick={() => void toggle(current)}><Circle size={20}/></button><div><small>Primeiro passo</small><p>{current.text}</p></div></div>}
     {lastDone && <div className="support-step done"><button className="task-check" disabled={saving} aria-label={`Reabrir passo: ${lastDone.text}`} onClick={() => void toggle(lastDone)}><CheckCircle2 size={20}/></button><div><small>Passo feito</small><p>{lastDone.text}</p></div></div>}
+    {tryOutcome && lastDone?.id === tryOutcome && <div className="try-outcome" role="group" aria-label="Depois de experimentar">
+      <p>Você experimentou. Parar aqui também está tudo bem.</p>
+      <div className="support-actions">
+        <button className="support-link" onClick={() => {setTryOutcome(null); setStatus('Você parou por aqui. A atividade continua na lista, sem cobrança.');}}>Parar por aqui</button>
+        <button className="support-link" onClick={() => {setTryOutcome(null); setStatus(''); setDialog('stuck');}}>Continuar com outro passo</button>
+      </div>
+    </div>}
     {lastPoint && <p className="support-note"><CornerDownRight size={14} aria-hidden="true"/><span><small>Onde você parou</small>{lastPoint.note}</span></p>}
     <div className="support-actions">
       <button className="support-link" onClick={() => {setStatus(''); setDialog('stuck');}}>Estou travado</button>
@@ -82,6 +98,7 @@ type StuckKind = 'too_big' | 'where_to_start' | 'worry';
 
 function StuckDialog({task, outcome, request, close, done}: {task: Activity; outcome: string | null; request: Request; close: () => void; done: (message: string) => Promise<void>}) {
   const [kind, setKind] = useState<StuckKind | null>(null);
+  const [trying, setTrying] = useState(false);
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState('');
@@ -89,7 +106,7 @@ function StuckDialog({task, outcome, request, close, done}: {task: Activity; out
   const requestId = useRef(crypto.randomUUID());
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {if (kind) input.current?.focus();}, [kind]);
-  function choose(next: StuckKind) {setKind(next); setText(''); setProblem(''); requestId.current = crypto.randomUUID();}
+  function choose(next: StuckKind) {setKind(next); setText(''); setProblem(''); setTrying(false); requestId.current = crypto.randomUUID();}
   async function save() {
     const value = text.trim();
     if (!value || !kind || saving) return;
@@ -99,14 +116,15 @@ function StuckDialog({task, outcome, request, close, done}: {task: Activity; out
         await request('/ideas', {request_id: requestId.current, title: value, description: ''});
         await done(`Guardado em Minhas ideias, sem prazo e sem virar tarefa. Você pode voltar para “${task.title}”.`);
       } else {
-        await request(`/tasks/${task.id}/steps`, {request_id: requestId.current, text: value, origin: kind});
-        await done('Primeiro passo salvo nesta atividade. Você pode fazê-lo agora, com ou sem bloco de foco.');
+        // "Quero só experimentar" reuses the same step record; only the origin changes.
+        await request(`/tasks/${task.id}/steps`, {request_id: requestId.current, text: value, origin: kind === 'too_big' && trying ? 'try' : kind});
+        await done(trying ? 'Passo para experimentar salvo. Faça só ele; depois você decide se para ou continua.' : 'Primeiro passo salvo nesta atividade. Você pode fazê-lo agora, com ou sem bloco de foco.');
       }
     } catch (e) {
       setProblem(navigator.onLine ? (e as Error).message : 'Sem conexão. Seu texto continua aqui; tentar de novo não salva duas vezes.');
     } finally {setSaving(false);}
   }
-  const examples = kind === 'too_big' ? TOO_BIG_EXAMPLES.map(item => item.step) : kind === 'where_to_start' ? [...START_EXAMPLES.work, ...START_EXAMPLES.home] : [];
+  const examples = kind === 'too_big' && trying ? TRY_EXAMPLES : kind === 'too_big' ? TOO_BIG_EXAMPLES.map(item => item.step) : kind === 'where_to_start' ? [...START_EXAMPLES.work, ...START_EXAMPLES.home] : [];
   return <Modal title="O que está travando?" close={close} busy={saving}>
     {!kind ? <div className="stuck-options">
       <p className="proposal-intro">{task.title}</p>
@@ -115,7 +133,8 @@ function StuckDialog({task, outcome, request, close, done}: {task: Activity; out
       <button className="stuck-option" onClick={() => choose('worry')}>Estou preocupado com outra coisa.</button>
       <div className="form-actions"><button className="secondary" onClick={close}>Ir direto à tarefa</button></div>
     </div> : <form onSubmit={event => {event.preventDefault(); void save();}}>
-      {kind === 'too_big' && <p className="proposal-intro">Transforme a atividade em um primeiro passo que dá para ver feito. Por exemplo: de “{TOO_BIG_EXAMPLES[0].from}” para “{TOO_BIG_EXAMPLES[0].step}”.</p>}
+      {kind === 'too_big' && <p className="proposal-intro">{trying ? 'Escolha um passo pequeno só para experimentar. Depois dele, você pode parar ou continuar.' : <>Transforme a atividade em um primeiro passo que dá para ver feito. Por exemplo: de “{TOO_BIG_EXAMPLES[0].from}” para “{TOO_BIG_EXAMPLES[0].step}”.</>}</p>}
+      {kind === 'too_big' && <label className="project-next-choice"><input type="checkbox" checked={trying} onChange={event => {setTrying(event.target.checked); setText(''); requestId.current = crypto.randomUUID();}}/><span>Quero só experimentar<br/><small>Um passo para ver como é. Não conclui a atividade.</small></span></label>}
       {kind === 'where_to_start' && <>{outcome ? <p className="proposal-intro"><strong>Resultado esperado:</strong> {outcome}</p> : null}</>}
       {kind === 'worry' && <p className="proposal-intro">Guarde a pendência em uma linha e volte para “{task.title}”. Ela fica em Minhas ideias, sem prazo e sem virar tarefa.</p>}
       <label>{kind === 'worry' ? 'O que está ocupando sua cabeça?' : kind === 'where_to_start' ? 'Qual é a menor ação que faria isso andar?' : 'Qual é o primeiro passo observável?'}

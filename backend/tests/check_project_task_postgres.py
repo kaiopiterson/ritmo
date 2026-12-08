@@ -27,7 +27,7 @@ with TestClient(main.app, headers=headers) as a:
     migrate(main.engine)
     with Session(main.engine) as db:
         assert len(db.exec(select(Task)).all()) == 1
-        assert len(db.exec(select(SchemaMigration)).all()) == 14
+        assert len(db.exec(select(SchemaMigration)).all()) == 15
     body = {'title': 'Criar uma vez', 'request_id': str(uuid4()), 'expected_project_version': 0,
             'as_next_action': True, 'minutes': 120, 'break_minutes': 5}
     b = TestClient(main.app, headers=headers)

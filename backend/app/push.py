@@ -48,6 +48,8 @@ MESSAGES = {
     'focus_end': ('Uma pausa para recarregar', 'Seu bloco terminou. Respire, descanse e beba água.', 'ritmo-timer'),
     'break_end': ('Pausa concluída', 'Volte quando estiver pronto; o próximo bloco começa por um clique.', 'ritmo-timer'),
     'task': ('Hora de uma atividade', 'Uma atividade agendada começa agora. Abra o Ritmo para ver.', None),
+    # Discreet on the lock screen: no title, no time, no place.
+    'prep': ('Hora de se preparar', 'Um compromisso se aproxima. Abra o Ritmo para ver.', None),
     'test': ('Lembretes ativos', 'É assim que os avisos do Ritmo vão chegar neste aparelho.', 'ritmo-test'),
 }
 
@@ -194,7 +196,36 @@ def enqueue_task_reminders(engine, now: float) -> None:
                                            Task.scheduled_at <= now)).all()
         for task in tasks:
             enqueue(db, task.user_id, f'task:{task.id}:{int(task.scheduled_at)}', 'task', task.scheduled_at)
+        # Optional preparation reminder, chosen per activity. The key carries the time and the
+        # preparation, so an edit produces a new key and the old one is dropped before sending.
+        preparing = db.exec(select(Task).where(Task.user_id.in_(users), Task.status == 'pending', Task.prep_reminder == True,  # noqa: E712
+                                               Task.prep_minutes > 0, Task.scheduled_at > now,
+                                               Task.scheduled_at <= now + 12 * 3600 + TASK_WINDOW_SECONDS)).all()
+        for task in preparing:
+            start = task.scheduled_at - task.prep_minutes * 60
+            if now - TASK_WINDOW_SECONDS < start <= now:
+                enqueue(db, task.user_id, prep_key(task), 'prep', start)
         db.commit()
+
+
+def task_key(task: Task) -> str:
+    return f'task:{task.id}:{int(task.scheduled_at)}' if task.scheduled_at is not None else ''
+
+
+def prep_key(task: Task) -> str:
+    return f'prep:{task.id}:{int(task.scheduled_at)}:{task.prep_minutes or 0}' if task.scheduled_at is not None else ''
+
+
+def still_current(db: Session, event: PushEvent) -> bool:
+    """An activity reminder is sent only if the activity still matches the reminder (no duplicates after edits)."""
+    if event.kind not in ('task', 'prep'):
+        return True
+    task = db.get(Task, event.key.split(':')[1])
+    if not task or task.user_id != event.user_id or task.status != 'pending':
+        return False
+    if event.kind == 'prep':
+        return task.prep_reminder and prep_key(task) == event.key
+    return task_key(task) == event.key
 
 
 def send_pending(engine, now: float) -> int:
@@ -204,7 +235,7 @@ def send_pending(engine, now: float) -> int:
         for event in events:
             event.sent_at = now
             db.add(event)
-            if event.event_at >= now - STALE_AFTER_SECONDS and event.kind in MESSAGES:
+            if event.event_at >= now - STALE_AFTER_SECONDS and event.kind in MESSAGES and still_current(db, event):
                 sent += _send_to_user(db, event.user_id, payload_for(event))
             db.commit()
         for old in db.exec(select(PushEvent).where(PushEvent.created_at < now - EVENT_RETENTION_SECONDS)).all():
