@@ -390,3 +390,41 @@ class GoogleAuthFlow(SQLModel, table=True):
     email: str | None = None
     name: str | None = None
     expires_at: float = Field(index=True)
+
+
+class TaskStep(SQLModel, table=True):
+    """Observable first step saved on an activity. Finishing it never finishes the activity."""
+    id: str = Field(primary_key=True)
+    user_id: str = Field(index=True, foreign_key='user.id')
+    task_id: str = Field(index=True, foreign_key='task.id')
+    text: str = Field(max_length=200)
+    origin: str = Field(default='too_big', max_length=20)
+    done: bool = False
+    done_at: float | None = None
+    archived: bool = False
+    version: int = 0
+    created_at: float = Field(default_factory=time.time, index=True)
+
+
+class TaskInterruption(SQLModel, table=True):
+    """One interruption episode on one activity; the id is the client's request id (idempotent).
+
+    The note is personal content: it is never logged, sent in notifications or given to the AI.
+    """
+    id: str = Field(primary_key=True)
+    user_id: str = Field(index=True, foreign_key='user.id')
+    task_id: str = Field(index=True, foreign_key='task.id')
+    note: str = Field(default='', max_length=500)
+    paused_timer: bool = False
+    created_at: float = Field(default_factory=time.time, index=True)
+    resumed_at: float | None = None
+
+
+class WeeklyPractice(SQLModel, table=True):
+    """Optional skill chosen for a week and the optional answer to 'what is worth repeating'."""
+    user_id: str = Field(primary_key=True, foreign_key='user.id')
+    week_start: date = Field(primary_key=True)
+    skill: str | None = Field(default=None, max_length=20)
+    repeat_note: str = Field(default='', max_length=280)
+    version: int = 0
+    updated_at: float = Field(default_factory=time.time)
