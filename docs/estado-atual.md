@@ -1,8 +1,8 @@
 # Estado atual do Ritmo
 
-Referência: 25/11/2026. Acesso: https://ritmo.cortexlab.software. Repositório: https://github.com/kaiopiterson/ritmo.
+Referência: 08/12/2026. Acesso: https://ritmo.cortexlab.software. Repositório: https://github.com/kaiopiterson/ritmo.
 
-Organizador pessoal preparado em 08/12/2026, ainda não publicado: “Estou travado”, “Fui interrompido” com ponto de retomada, “Retomar daqui” e revisão semanal opcional em Meu progresso, sem IA, timer ou lembretes obrigatórios. Migração aditiva 14. [Escopo, definições e privacidade](organizador-pessoal.md).
+Organizador pessoal publicado em 08/12/2026: “Estou travado”, “Fui interrompido” com ponto de retomada, “Retomar daqui” e revisão semanal opcional em Meu progresso, sem IA, timer ou lembretes obrigatórios. PR #22, revisão `b4ae8b9804d2acfcc3451f5e76e109b2989f4473`; API e web estão alinhadas nessa revisão. Migração aditiva 14 aplicada. [Escopo, definições, verificação e privacidade](organizador-pessoal.md).
 
 Autenticação Google integrada no PR #9, commit `9602b74`, e publicada em API/web. Cadastro, login por identidade Google verificada e vínculo explícito para contas existentes estão disponíveis quando o cliente OAuth privado está configurado. A migração aditiva 13 está aplicada. CI aprovou 305 testes de backend e 40 de navegador, Ruff, TypeScript e build. A primeira autenticação real deve ser validada no navegador com uma conta Google permitida na tela de consentimento. [Configuração, fluxo de contas e privacidade](acesso-google.md) · [Atualização manual pelo GitHub](atualizacao-manual.md).
 
