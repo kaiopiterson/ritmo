@@ -1,6 +1,6 @@
 # App Android do Ritmo
 
-O APK nativo Kotlin/Jetpack Compose 1.4.1 (código 7) está publicado. Ele mantém o pacote e o certificado do TWA anterior, então pode atualizar a instalação existente. O download continua somente nos menus lateral e móvel após login; não aparece na tela de acesso nem em Meu dia. O caminho e o botão permanecem `/downloads/ritmo-android.apk` e **Baixar app Android**.
+O APK nativo Kotlin/Jetpack Compose 1.6.0 (código 9) foi gerado a partir da `main` `7420415f3c95b170b22f7cc5eda093a42eee0f92` de `kaiopiterson/ritmo-app`. Mantém pacote e certificado, permitindo atualizar a instalação existente. O download continua somente nos menus lateral e móvel após login; não aparece na tela de acesso nem em Meu dia. O caminho e o botão permanecem `/downloads/ritmo-android.apk` e **Baixar app Android**.
 
 Os endpoints Bearer revogáveis e login Google nativo estão na API publicada (PR #13). O login por senha está disponível; o login Google via Credential Manager ainda precisa do cliente OAuth Android e de `GOOGLE_ANDROID_CLIENT_ID` no ambiente privado da API, variável que hoje está ausente. O ID web existente continua como audiência do token. O procedimento para habilitar o ID está em [Acesso com Google](acesso-google.md). Cadastro e vínculo inicial de conta ainda acontecem pelo site.
 
@@ -28,6 +28,14 @@ O Android pode mostrar um aviso porque a instalação é feita diretamente pelo 
 - Inclui o conteúdo da 1.4.0 e o ajuste mais recente no cabeçalho da agenda.
 - Certificado SHA-256: `1a7594a7a03816b273ad895a3f8a335107a491fcacd2350817d321cb1c4cd2b8`; mantém a assinatura da instalação anterior.
 - CI Android e build release local passaram; pacote, versão e assinatura foram conferidos. A gravação, reconstrução do áudio e transcrição ainda precisam de validação física no aparelho.
+
+## APK nativo 1.6.0
+
+- Fonte: `kaiopiterson/ritmo-app` na `main` `7420415f3c95b170b22f7cc5eda093a42eee0f92` (PR #10).
+- Pacote `software.cortexlab.ritmo`, versão `1.6.0`, código `9`; APK assinado de 2.531.373 bytes.
+- SHA-256: `2fd91f29388fa7fe014914f6c81608afa96c223f2beac322f1d0e8cea08e442f`.
+- Certificado SHA-256: `1a7594a7a03816b273ad895a3f8a335107a491fcacd2350817d321cb1c4cd2b8`, igual ao APK publicado anteriormente.
+- O build release local foi concluído; pacote, versão, assinatura e hash foram conferidos. A instalação em aparelho físico não foi testada nesta entrega.
 
 ## Histórico do APK nativo 1.4.0
 
