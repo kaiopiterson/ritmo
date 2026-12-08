@@ -36,6 +36,7 @@ O Android pode mostrar um aviso porque a instalação é feita diretamente pelo 
 - SHA-256: `2fd91f29388fa7fe014914f6c81608afa96c223f2beac322f1d0e8cea08e442f`.
 - Certificado SHA-256: `1a7594a7a03816b273ad895a3f8a335107a491fcacd2350817d321cb1c4cd2b8`, igual ao APK publicado anteriormente.
 - O build release local foi concluído; pacote, versão, assinatura e hash foram conferidos. A instalação em aparelho físico não foi testada nesta entrega.
+- PR #26 integrado no commit `8b21a8ab55920933ba3d7a4f9dd205af82d8e778`; o arquivo está publicado em `https://ritmo.cortexlab.software/downloads/ritmo-android.apk`. Hash, pacote `software.cortexlab.ritmo`, versão 1.6.0 e certificado foram conferidos a partir do download público.
 
 ## Histórico do APK nativo 1.4.0
 
