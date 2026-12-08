@@ -11,6 +11,7 @@ from .models import ConversationTranscript, ConversationTranscriptReview, Accoun
 from .models import PushSubscription, PushEvent, ProjectTaskCreation
 from .models import GoogleIdentity, GoogleAuthFlow
 from .models import TaskStep, TaskInterruption, WeeklyPractice
+from .models import DayIntention, NextChoice, RoutineObservation
 
 
 def migrate(engine):
@@ -21,7 +22,7 @@ def migrate(engine):
     audio = [ConversationAudioConsent.__table__, ConversationAudioEvent.__table__]
     storage = [ConversationRecording.__table__, ConversationAudioBlock.__table__, ConversationAudioGap.__table__, AudioStorageQuota.__table__]
     transcripts = [ConversationTranscript.__table__, ConversationTranscriptReview.__table__]
-    controlled = {table.name for table in additions + growth + conversations + access + audio + storage + transcripts + [AccountTerms.__table__,FocusRecovery.__table__,PushSubscription.__table__,PushEvent.__table__,ProjectTaskCreation.__table__,GoogleIdentity.__table__,GoogleAuthFlow.__table__,TaskStep.__table__,TaskInterruption.__table__,WeeklyPractice.__table__]} | {SchemaMigration.__tablename__}
+    controlled = {table.name for table in additions + growth + conversations + access + audio + storage + transcripts + [AccountTerms.__table__,FocusRecovery.__table__,PushSubscription.__table__,PushEvent.__table__,ProjectTaskCreation.__table__,GoogleIdentity.__table__,GoogleAuthFlow.__table__,TaskStep.__table__,TaskInterruption.__table__,WeeklyPractice.__table__,DayIntention.__table__,NextChoice.__table__,RoutineObservation.__table__]} | {SchemaMigration.__tablename__}
     with engine.begin() as connection:
         if engine.dialect.name == 'postgresql':
             connection.execute(text('SELECT pg_advisory_xact_lock(734821907)'))
@@ -91,6 +92,24 @@ def migrate(engine):
             TaskInterruption.__table__.create(connection,checkfirst=True)
             WeeklyPractice.__table__.create(connection,checkfirst=True)
             connection.execute(insert(SchemaMigration).values(version=14,applied_at=time.time()))
+        if connection.execute(select(SchemaMigration.version).where(SchemaMigration.version == 15)).first() is None:
+            # Planning: preparation time, fixed commitments, unknown duration, tracked routines,
+            # tomorrow's first action, the next activity chosen in a transition and routine durations.
+            task_columns = {c['name'] for c in inspect(connection).get_columns('task')}
+            if 'prep_minutes' not in task_columns:
+                connection.execute(text('ALTER TABLE task ADD COLUMN prep_minutes INTEGER'))
+            if 'fixed_time' not in task_columns:
+                connection.execute(text('ALTER TABLE task ADD COLUMN fixed_time BOOLEAN NOT NULL DEFAULT FALSE'))
+            if 'prep_reminder' not in task_columns:
+                connection.execute(text('ALTER TABLE task ADD COLUMN prep_reminder BOOLEAN NOT NULL DEFAULT FALSE'))
+            if 'duration_unknown' not in task_columns:
+                connection.execute(text('ALTER TABLE task ADD COLUMN duration_unknown BOOLEAN NOT NULL DEFAULT FALSE'))
+            if 'track_duration' not in {c['name'] for c in inspect(connection).get_columns('routine')}:
+                connection.execute(text('ALTER TABLE routine ADD COLUMN track_duration BOOLEAN NOT NULL DEFAULT FALSE'))
+            DayIntention.__table__.create(connection,checkfirst=True)
+            NextChoice.__table__.create(connection,checkfirst=True)
+            RoutineObservation.__table__.create(connection,checkfirst=True)
+            connection.execute(insert(SchemaMigration).values(version=15,applied_at=time.time()))
         # Privacy-preserving dumps omit audio payloads, metadata and its quota.
         # A restored ledger still needs an empty quota row to start fresh.
         if connection.execute(select(AudioStorageQuota.id).where(AudioStorageQuota.id == 1)).first() is None:

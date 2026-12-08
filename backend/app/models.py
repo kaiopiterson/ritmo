@@ -43,6 +43,7 @@ class Routine(SQLModel, table=True):
     user_id: str = Field(index=True, foreign_key='user.id')
     name: str
     description: str = ''
+    track_duration: bool = False
 
 
 class Task(SQLModel, table=True):
@@ -59,6 +60,11 @@ class Task(SQLModel, table=True):
     status: str = 'pending'
     created_at: float = Field(default_factory=time.time)
     completed_at: float | None = None
+    # Migration 15: optional planning details. Absent values keep the previous behavior.
+    prep_minutes: int | None = None
+    prep_reminder: bool = False
+    fixed_time: bool = False
+    duration_unknown: bool = False
 
 
 class Timer(SQLModel, table=True):
@@ -428,3 +434,33 @@ class WeeklyPractice(SQLModel, table=True):
     repeat_note: str = Field(default='', max_length=280)
     version: int = 0
     updated_at: float = Field(default_factory=time.time)
+
+
+class DayIntention(SQLModel, table=True):
+    """First action chosen in advance for one local day of the account. Old days are simply ignored."""
+    user_id: str = Field(primary_key=True, foreign_key='user.id')
+    day: date = Field(primary_key=True)
+    task_id: str = Field(foreign_key='task.id')
+    step_id: str | None = Field(default=None, foreign_key='taskstep.id')
+    request_id: str = Field(max_length=40)
+    acknowledged_at: float | None = None
+    version: int = 0
+    created_at: float = Field(default_factory=time.time)
+
+
+class NextChoice(SQLModel, table=True):
+    """Activity left chosen while ending another one. Choosing never starts a timer."""
+    user_id: str = Field(primary_key=True, foreign_key='user.id')
+    task_id: str = Field(foreign_key='task.id')
+    created_at: float = Field(default_factory=time.time)
+
+
+class RoutineObservation(SQLModel, table=True):
+    """One completed occurrence of a tracked routine: estimate at the time, reported total and measured focus."""
+    task_id: str = Field(primary_key=True, foreign_key='task.id')
+    user_id: str = Field(index=True, foreign_key='user.id')
+    routine_id: str = Field(index=True, foreign_key='routine.id')
+    estimate_minutes: int
+    focus_seconds: int = 0
+    reported_minutes: int | None = None
+    completed_at: float = Field(default_factory=time.time, index=True)
