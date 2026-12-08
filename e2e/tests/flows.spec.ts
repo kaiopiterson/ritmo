@@ -94,7 +94,7 @@ test('cadastro, atividade e foco exigem escolha explícita e sobrevivem à recar
   await page.getByRole('button', {name: 'Nova atividade', exact: true}).click();
   const form = page.getByRole('dialog', {name: 'Uma nova atividade', exact: true});
   await form.getByLabel('O que você quer fazer?').fill('Ler um capítulo');
-  await expect(form.getByLabel('Dedicação total (minutos)')).toHaveAttribute('inputmode', 'numeric');
+  await expect(form.getByLabel('Duração prevista (minutos)')).toHaveAttribute('inputmode', 'numeric');
   await expect(form.getByLabel('Pausa (minutos)')).toHaveAttribute('inputmode', 'numeric');
   await form.getByRole('button', {name: 'Adicionar atividade'}).click();
   await expect(form).toBeHidden();
@@ -485,7 +485,7 @@ test('atividade nasce vinculada ao projeto, com foco e próxima ação explícit
   expect((await state(page)).tasks).toHaveLength(0);
   await page.getByRole('button', {name: 'Nova atividade no projeto', exact: true}).click();
   await form.getByLabel('O que você quer fazer?').fill('Revisar o primeiro capítulo');
-  await form.getByLabel('Dedicação total (minutos)').fill('120');
+  await form.getByLabel('Duração prevista (minutos)').fill('120');
   await expect(form.getByRole('status')).toContainText('4 blocos de até 30 min');
   await expect(form.getByRole('status')).toContainText('140 min');
   await form.getByRole('checkbox', {name: /Definir como próxima ação/}).check();

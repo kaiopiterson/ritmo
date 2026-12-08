@@ -196,3 +196,56 @@ body:has(.session-continuity) .page-content{padding-bottom:150px}
 .review-question { display: grid; gap: 10px; margin-top: 16px; }
 .review-question textarea { width: 100%; min-height: 70px; border: 1px solid #e1e7d8; border-radius: 6px; padding: 11px 12px; font-size: 1rem; resize: vertical; }
 .review-question .secondary { justify-self: start; min-height: 44px; }
+/* Day planning: quiet line, menu, short-time chooser, chosen starts, transition, capacity. Sizes in rem follow the browser font size. */
+.day-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
+.day-line { display: flex; align-items: center; gap: 8px; margin: 0; font-size: .95rem; line-height: 1.5; color: #3f5b45; }
+.day-line svg { flex: 0 0 auto; }
+.day-menu { position: relative; margin-left: auto; }
+.day-menu summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 6px; cursor: pointer; color: #48643f; font-size: .9rem; list-style: none; }
+.day-menu summary::-webkit-details-marker { display: none; }
+.day-menu summary:focus-visible, .day-menu-items button:focus-visible { outline: 2px solid #48643f; outline-offset: 2px; }
+.day-menu-items { position: absolute; right: 0; z-index: 5; display: grid; min-width: 260px; background: #fff; border: 1px solid #d7e3cb; border-radius: 10px; box-shadow: 0 6px 22px #203a2318; padding: 6px; }
+.day-menu-items button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; text-align: left; border-radius: 7px; font-size: .95rem; color: var(--ink); }
+.day-menu-items button:hover { background: var(--sage); }
+.day-notice { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #f3f7ec; border: 1px solid #dbe6cf; border-radius: 9px; padding: 10px 14px; font-size: .9rem; line-height: 1.6; color: #3f5b45; }
+.simple-day { background: #fff; border: 1px dashed #c9d8be; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: .9rem; color: #3f5b45; }
+.simple-day p { margin: 0 0 6px; }
+.short-time { display: grid; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed #d6e1cd; font-size: .9rem; }
+.short-time label { display: grid; gap: 6px; font-size: .9rem; }
+.short-time input { max-width: 140px; padding: 10px; border: 1px solid #c9d8be; border-radius: 7px; font-size: 1rem; }
+.short-time-option { display: grid; gap: 4px; background: #fff; border: 1px solid #d7e3cb; border-radius: 9px; padding: 12px 14px; }
+.short-time-option strong { font-size: 1rem; color: var(--green); overflow-wrap: anywhere; }
+.short-time-option.unknown { border-style: dashed; }
+.short-time-actions { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.short-time-actions .secondary { min-height: 44px; }
+.intention-card, .transition-card { background: #fff; border: 1px solid #d7e3cb; border-left: 4px solid #6f9a5f; border-radius: 12px; padding: 20px 22px; margin-bottom: 20px; font-size: .95rem; line-height: 1.6; }
+.intention-card.neutral { border-left-color: #c9d2c4; }
+.intention-card h2 { font-size: 1.5rem; color: var(--green); margin: 10px 0 6px; overflow-wrap: anywhere; }
+.intention-card small, .transition-card small { display: block; color: #60765a; font-size: .8rem; }
+.intention-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 10px 0 6px; }
+.intention-actions .primary, .intention-actions .secondary { min-height: 44px; }
+.transition-card label, .duration-question label { display: grid; gap: 6px; font-size: .95rem; }
+.transition-card select, .duration-question input { padding: 10px; border: 1px solid #c9d8be; border-radius: 7px; font-size: 1rem; max-width: 100%; }
+.duration-question input { max-width: 160px; }
+.duration-question { display: grid; gap: 8px; }
+.dismiss-choice { margin: -14px 0 18px; }
+.try-outcome { background: #f6f9f0; border-radius: 9px; padding: 10px 12px; margin: 8px 0; font-size: .9rem; }
+.try-outcome p { margin: 0; }
+.routine-history { background: #f6f9f0; border-radius: 9px; padding: 10px 12px; font-size: .85rem; line-height: 1.6; }
+.routine-history p { margin: 0; }
+.prep-fields { border: 1px solid var(--line); border-radius: 9px; padding: 8px 14px 12px; margin: 4px 0 12px; }
+.prep-fields legend { font-size: .85rem; color: #60765a; padding: 0 4px; }
+.capacity { background: #f6f9f0; border: 1px solid #dfe8d2; border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; font-size: .9rem; line-height: 1.6; }
+.capacity-summary { margin: 0 0 8px; color: #2f4a37; }
+.capacity-items { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
+.capacity-items li { display: grid; gap: 4px; background: #fff; border: 1px solid #e3eadb; border-radius: 8px; padding: 10px 12px; }
+.capacity-items li.overflow { border-style: dashed; }
+.capacity-items li > div:first-child { display: grid; gap: 2px; }
+.capacity-items strong { overflow-wrap: anywhere; }
+.capacity-actions, .capacity-reduce { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 14px; }
+.capacity-actions .next-step-alternative { margin-top: 0; min-height: 44px; align-items: center; }
+.capacity-reduce label { display: grid; gap: 4px; font-size: .85rem; }
+.capacity-reduce input { width: 100px; padding: 8px; border: 1px solid #c9d8be; border-radius: 7px; font-size: 1rem; }
+@media (max-width: 520px) { .day-menu { margin-left: 0; } .day-menu-items { left: 0; right: auto; min-width: min(280px, 80vw); } .intention-card h2 { font-size: 1.25rem; } }
+.short-time .next-step-alternative, .intention-actions .next-step-alternative, .dismiss-choice, .capacity .next-step-alternative, .routine-history .next-step-alternative, .duration-question .next-step-alternative { min-height: 44px; align-items: center; margin-top: 0; }
+.day-notice .icon-button { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }

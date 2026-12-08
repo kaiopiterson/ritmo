@@ -33,6 +33,15 @@ with tempfile.TemporaryDirectory(prefix='ritmo-e2e-') as directory:
         })
 
     ai.LocalProvider.respond = respond
+
+    # Every browser test creates its own account. The disposable server raises only the global
+    # registration ceiling so the whole suite fits in one 10-minute window; per-e-mail limits stay.
+    original_throttle = main.throttle
+
+    def throttle(key, limit):
+        return original_throttle(key, 1000 if key == ('register-global',) else limit)
+
+    main.throttle = throttle
     try:
         uvicorn.run(main.app, host='127.0.0.1', port=8173, proxy_headers=False, workers=1)
     finally:
