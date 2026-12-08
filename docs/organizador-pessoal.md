@@ -1,6 +1,6 @@
 # Organizador pessoal: começar, retomar e revisar
 
-Entrega integrada no PR #22 e publicada em 08/12/2026 na revisão `b4ae8b9804d2acfcc3451f5e76e109b2989f4473`.
+Entrega integrada no PR #22 e publicada em 08/12/2026. A revisão de origem funcional é `b4ae8b9804d2acfcc3451f5e76e109b2989f4473`; `/api/version` e `/version` mostram as revisões executadas atualmente.
 
 O Ritmo passa a oferecer apoio de organização pessoal inspirado em técnicas de terapia cognitivo-comportamental e metacognitiva usadas com adultos com TDAH (Solanto et al., 2010; Cherkasova et al., 2016). É apoio à organização, não tratamento: o app não faz recomendações de medicação, não infere humor e não promete eficácia clínica. Textos, botões e métricas abaixo são escolhas de implementação a validar com pessoas usuárias.
 
@@ -58,6 +58,6 @@ Migração aditiva **14**: tabelas `taskstep`, `taskinterruption` e `weeklypract
 
 Backend: `backend/tests/test_organizer.py` cobre os cenários A–F, isolamento entre contas, contexto da IA e limites. Navegador: cinco fluxos novos em `e2e/tests/flows.spec.ts` (Pixel 7 e desktop). CI de backend e frontend aprovado.
 
-Publicação: `/api/version` e `/version` confirmam a revisão `b4ae8b9804d2acfcc3451f5e76e109b2989f4473`; API e web estão saudáveis. A migração 14 criou `taskstep`, `taskinterruption` e `weeklypractice`; as três tabelas começam vazias. Antes do deploy, não havia gravação, transcrição ou conversa ativa. Um dump completo do banco, incluindo dados de áudio, foi validado e restaurado em PostgreSQL temporário; a migração foi aplicada duas vezes e os hashes/contagens dos dados anteriores permaneceram iguais. Só API e web foram recriadas; contêiner, volume e dados do PostgreSQL e o túnel foram preservados. A imagem anterior de cada serviço foi mantida para rollback.
+Verificação da publicação: API e web ficaram saudáveis e `/api/version` e `/version` coincidiram. A migração 14 criou `taskstep`, `taskinterruption` e `weeklypractice`; as tabelas estavam vazias na implantação inicial. Antes do deploy, não havia gravação, transcrição ou conversa ativa. Um dump completo do banco, incluindo dados de áudio, foi validado e restaurado em PostgreSQL temporário; a migração foi aplicada duas vezes e os hashes/contagens dos dados anteriores permaneceram iguais. Só API e web foram recriadas; contêiner, volume e dados do PostgreSQL e o túnel foram preservados. A imagem anterior de cada serviço foi mantida para rollback.
 
 Validação em aparelho físico, leitor de tela real e uso por pessoas com TDAH ainda não foi feita.
