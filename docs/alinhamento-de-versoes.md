@@ -42,6 +42,14 @@ docker compose --profile external up -d --no-deps --wait api web
 
 O script define o identificador somente no processo atual. Nenhuma chave ou variável global do Windows é modificada. `start.ps1` também o utiliza. A recuperação apenas inicia contêineres existentes: não faz rebuild e preserva a identidade publicada. Downloads sem Git continuam disponíveis como `unknown`.
 
+## Publicação APK Android 1.6.0 e planejamento do dia — 08/12/2026
+
+PR #26 integrado na revisão `8b21a8ab55920933ba3d7a4f9dd205af82d8e778`. API e web foram construídas da árvore limpa e identificada; ambas responderam essa revisão nos endpoints públicos `/api/version` e `/version`. A migração 15 foi aplicada. O ensaio com backup integral restaurou a cópia isolada e executou migração duas vezes, preservando contagem e hashes de conteúdo das tabelas de negócio.
+
+APK 1.6.0 (código 9), fonte Android `7420415f3c95b170b22f7cc5eda093a42eee0f92`, SHA-256 `2fd91f29388fa7fe014914f6c81608afa96c223f2beac322f1d0e8cea08e442f`. O APK obtido por HTTPS público tem o mesmo hash e certificado permanente `1a7594a7a03816b273ad895a3f8a335107a491fcacd2350817d321cb1c4cd2b8`.
+
+Banco e túnel mantiveram os IDs `7b066980f461d20c70ee90078b66cd8e90cb96bbc35fd90458445bd3be5010c4` e `7d993c5594ea41e7f5417b73527c97f274a23f80609683688704df68f252d843`. Somente API e web foram recriadas; ficaram saudáveis. Não havia captura de conversa ativa. Backup integral protegido: `.private-backups/predeploy-ritmo-1.6.0-20261208-1202/predeploy_ritmo_16_20261208_1202.dump`, SHA-256 `96d1a6ae17339b6344517ef8bb3183d6e39e66082d5829699f04517178e9e974`. Arquivos privados do ambiente foram preservados ao lado do backup, com ACL restrita. A gravação e transcrição Android ainda precisam de teste em aparelho físico.
+
 ## Auditoria somente leitura
 
 ```powershell
