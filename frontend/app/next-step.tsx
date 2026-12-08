@@ -12,11 +12,12 @@ export function nextActivity(tasks: Activity[], now: number, selectedId: string 
     .sort((a, b) => (a.scheduled_at ?? Infinity) - (b.scheduled_at ?? Infinity) || a.priority - b.priority)[0] ?? null;
 }
 
-export default function NextStep({tasks, selectedId, now, busy, choose, start, create, explore, conversation, resumeProjects}: {
+export default function NextStep({tasks, selectedId, now, busy, choose, start, create, explore, conversation, resumeProjects, support = null}: {
   tasks: Activity[]; selectedId: string | null; now: number; busy: boolean;
   choose: (id: string) => void; start: (id: string) => void; create: () => void; explore: () => void;
   conversation: (() => void) | null;
   resumeProjects: (() => void) | null;
+  support?: React.ReactNode;
 }) {
   const task = nextActivity(tasks, now, selectedId);
   const minutes = task ? Math.ceil((task.focus_plan?.next_block_seconds ?? Math.min(task.minutes, 30) * 60) / 60) : 0;
@@ -27,12 +28,13 @@ export default function NextStep({tasks, selectedId, now, busy, choose, start, c
       <h2>Sua conversa continua.</h2><p>Volte à sessão em andamento. O foco nas atividades pode esperar.</p>
       <button className="primary" onClick={conversation}>Voltar à conversa<ArrowRight size={17}/></button>
     </> : task ? <>
-      <p className="next-step-intro">Uma atividade possível para agora</p><h2>{task.title}</h2>
+      <p className="next-step-intro">Uma atividade possível para agora</p><h2 tabIndex={-1}>{task.title}</h2>
       <p>{minutes} min neste bloco · pausa de {Math.max(5, task.break_minutes)} min depois.</p>
       {task.focus_plan?.extra_block && <p>Você já dedicou o tempo previsto. Confira a entrega; outro bloco de foco é opcional.</p>}
       {task.scheduled_at !== null && <p className="next-step-schedule">Programada para {scheduled(task.scheduled_at)}. Você decide quando começar.</p>}
       <button className="primary" disabled={busy} onClick={() => start(task.id)}><Play size={17}/>Começar a focar</button>
       <small>Você revisa a atividade antes de iniciar. Tempo dedicado não significa entrega concluída.</small>
+      {support}
     </> : tasks.length ? <>
       <h2>Há espaço para escolher.</h2><p>Suas atividades estão programadas para depois. Se quiser começar outra agora, escolha abaixo; nenhum horário será alterado.</p>
     </> : resumeProjects ? <>

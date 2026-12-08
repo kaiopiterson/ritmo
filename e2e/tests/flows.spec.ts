@@ -557,3 +557,121 @@ test('projeto alterado em outra aba conserva rascunho e permite reabrir atualiza
   expect(saved.projects[0].next_task_id).toBeNull();
   expect(saved.timer.running).toBe(false);
 });
+
+async function review(page: Page) {
+  const response = await page.request.get('/api/review?week_offset=0');
+  expect(response.status()).toBe(200);
+  return response.json();
+}
+
+test('interrupção pausa o foco, sobrevive à recarga e retomar não duplica nem reinicia o timer', async ({page}, testInfo) => {
+  await signup(page);
+  expect((await page.request.post('/api/tasks', {headers, data: {title: 'Resolver a falha da pipeline', minutes: 60, break_minutes: 5}})).status()).toBe(200);
+  await page.reload();
+  await page.getByRole('button', {name: 'Começar a focar', exact: true}).click();
+  await page.getByRole('dialog', {name: 'Vamos confirmar?', exact: true}).getByRole('button', {name: 'Confirmar alterações'}).click();
+  await expect.poll(async () => (await state(page)).timer.running).toBe(true);
+  await page.getByRole('button', {name: 'Fui interrompido', exact: true}).click();
+  const dialog = page.getByRole('dialog', {name: 'Fui interrompido', exact: true});
+  await dialog.getByLabel('O que você precisa ver quando voltar? (opcional)').fill('Já conferi o build; falta comparar homologação');
+  await dialog.getByRole('button', {name: 'Salvar e pausar', exact: true}).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('status').filter({hasText: 'Ponto de retomada salvo.'})).toBeVisible();
+  expect((await state(page)).timer.running).toBe(false);
+  await page.reload();
+  const card = page.getByRole('region', {name: 'Pontos de retomada', exact: true});
+  await expect(card.getByRole('heading', {name: 'Resolver a falha da pipeline', exact: true})).toBeVisible();
+  await expect(card.getByText('Já conferi o build; falta comparar homologação', {exact: true})).toBeVisible();
+  await touchTargets(page);
+  await page.screenshot({path: testInfo.outputPath('retomada.png')});
+  await card.getByRole('button', {name: 'Retomar daqui', exact: true}).click();
+  await expect(card).toBeHidden();
+  const resumed = await state(page);
+  expect(resumed.timer.running).toBe(false);
+  expect(resumed.resume_points).toHaveLength(1);
+  expect(resumed.resume_points[0].open).toBe(false);
+  await expect(page.getByRole('group', {name: 'Apoio para Resolver a falha da pipeline'})).toContainText('Onde você parouJá conferi o build; falta comparar homologação');
+  await page.getByRole('button', {name: 'Continuar', exact: true}).click();
+  await expect.poll(async () => (await state(page)).timer.running).toBe(true);
+  expect((await review(page)).facts.interruptions).toBe(1);
+});
+
+test('rotina familiar sem timer salva o primeiro passo e mantém a atividade aberta', async ({page}) => {
+  await signup(page);
+  expect((await page.request.post('/api/tasks', {headers, data: {title: 'Preparar a manhã', minutes: 30, break_minutes: 5}})).status()).toBe(200);
+  await page.reload();
+  await page.getByRole('button', {name: 'Estou travado', exact: true}).click();
+  const dialog = page.getByRole('dialog', {name: 'O que está travando?', exact: true});
+  await dialog.getByRole('button', {name: 'Está grande demais.', exact: true}).click();
+  await dialog.getByRole('button', {name: 'Separar a mochila', exact: true}).click();
+  await expect(dialog.getByLabel('Qual é o primeiro passo observável?')).toHaveValue('Separar a mochila');
+  await dialog.getByRole('button', {name: 'Salvar passo', exact: true}).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole('button', {name: 'Marcar como feito: Separar a mochila', exact: true}).click();
+  await expect(page.getByRole('button', {name: 'Reabrir passo: Separar a mochila', exact: true})).toBeVisible();
+  const saved = await state(page);
+  expect(saved.tasks[0].status).toBe('pending');
+  expect(saved.timer.phase).toBe('idle');
+  expect(saved.logs).toHaveLength(0);
+  expect(saved.task_steps[0].done).toBe(true);
+});
+
+test('dia de pouca energia guarda uma preocupação e volta à atividade sem IA, timer ou questionário', async ({page}) => {
+  await signup(page);
+  expect((await page.request.post('/api/tasks', {headers, data: {title: 'Planilha do mês', minutes: 30, break_minutes: 5}})).status()).toBe(200);
+  await page.reload();
+  await page.getByRole('button', {name: 'Estou travado', exact: true}).click();
+  const dialog = page.getByRole('dialog', {name: 'O que está travando?', exact: true});
+  await dialog.getByRole('button', {name: 'Estou preocupado com outra coisa.', exact: true}).click();
+  await dialog.getByLabel('O que está ocupando sua cabeça?').fill('Ligar para a escola amanhã');
+  await dialog.getByRole('button', {name: 'Guardar e voltar', exact: true}).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('region', {name: 'Seu próximo passo'}).getByRole('heading', {name: 'Planilha do mês', exact: true})).toBeVisible();
+  const saved = await state(page);
+  expect(saved.ideas.map((idea: {title: string}) => idea.title)).toEqual(['Ligar para a escola amanhã']);
+  expect(saved.tasks).toHaveLength(1);
+  expect(saved.timer.phase).toBe('idle');
+});
+
+test('falha de rede ao interromper preserva o texto e repetir conta uma única interrupção', async ({page}) => {
+  await signup(page);
+  expect((await page.request.post('/api/tasks', {headers, data: {title: 'Deploy de homologação', minutes: 30, break_minutes: 5}})).status()).toBe(200);
+  await page.reload();
+  const requests: string[] = [];
+  await page.route('**/api/tasks/*/interruptions', async route => {
+    requests.push(route.request().postDataJSON().request_id);
+    if (requests.length === 1) {await route.fetch(); await route.abort('connectionreset');}
+    else await route.continue();
+  });
+  await page.getByRole('button', {name: 'Fui interrompido', exact: true}).click();
+  const dialog = page.getByRole('dialog', {name: 'Fui interrompido', exact: true});
+  await dialog.getByLabel('O que você precisa ver quando voltar? (opcional)').fill('Falta comparar as variáveis');
+  await dialog.getByRole('button', {name: 'Salvar ponto de retomada', exact: true}).click();
+  await expect(dialog.getByRole('alert')).toContainText('Seu texto continua aqui');
+  await expect(dialog.getByLabel('O que você precisa ver quando voltar? (opcional)')).toHaveValue('Falta comparar as variáveis');
+  await dialog.getByRole('button', {name: 'Tentar novamente', exact: true}).click();
+  await expect(dialog).toBeHidden();
+  expect(requests).toHaveLength(2);
+  expect(requests[1]).toBe(requests[0]);
+  expect((await review(page)).facts.interruptions).toBe(1);
+});
+
+test('revisão semanal é opcional, neutra sem registros e guarda o que vale repetir', async ({page}, testInfo) => {
+  await signup(page);
+  await navigate(page, 'Meu progresso');
+  const section = page.getByRole('region', {name: 'Revisão da semana', exact: true});
+  await expect(section.getByRole('heading', {name: 'Nenhum registro nesta semana.', exact: true})).toBeVisible();
+  await section.getByText('Escolher uma habilidade para esta semana', {exact: true}).click();
+  await section.getByRole('button', {name: /^Retomar/}).click();
+  await expect(section.getByText(/^Retomar\. Ex\./)).toBeVisible();
+  await section.getByLabel(/O que vale repetir na próxima semana\?/).fill('Deixar escrito o próximo comando');
+  await section.getByRole('button', {name: 'Guardar resposta', exact: true}).click();
+  await expect(section.getByRole('status')).toHaveText('Resposta guardada. Ela volta na próxima revisão.');
+  await touchTargets(page);
+  await page.screenshot({path: testInfo.outputPath('revisao-semanal.png')});
+  const saved = await review(page);
+  expect(saved.practice).toMatchObject({skill: 'resume', repeat_note: 'Deixar escrito o próximo comando'});
+  await page.reload();
+  await navigate(page, 'Meu progresso');
+  await expect(page.getByLabel(/O que vale repetir na próxima semana\?/)).toHaveValue('Deixar escrito o próximo comando');
+});

@@ -41,6 +41,7 @@ from . import google_auth
 from . import assistant_registration
 from . import focus_policy
 from . import assistant_surfaces
+from . import organizer
 
 DATABASE_URL = os.getenv('DATABASE_URL', 'sqlite:///./rotinas.db')
 engine = create_engine(DATABASE_URL, connect_args={'check_same_thread': False} if DATABASE_URL.startswith('sqlite') else {}, pool_pre_ping=True)
@@ -545,6 +546,17 @@ def start_timer(db, timer, task):
     db.add(timer)
 
 
+def pause_timer(timer, now):
+    timer.remaining = max(0, timer.ends_at - now)
+    timer.elapsed += max(0, now - timer.started_at)
+    timer.started_at = timer.ends_at = None
+    timer.running = False
+    timer.version += 1
+
+
+app.include_router(organizer.create_router(db_session, current_user, get_timer, pause_timer, touch))
+
+
 @app.post('/proposals/{proposal_id}/confirm')
 def confirm(proposal_id: str, db: DB, user: Account):
     proposal = owned(db, Proposal, proposal_id, user)
@@ -601,11 +613,7 @@ def timer_control(body: TimerIn, db: DB, user: Account):
     elif body.action == 'next' and timer.phase == 'ready' and timer.task_id:
         start_timer(db, timer, owned(db, Task, timer.task_id, user))
     elif body.action == 'pause' and timer.running:
-        timer.remaining = max(0, timer.ends_at - now)
-        timer.elapsed += max(0, now - timer.started_at)
-        timer.started_at = timer.ends_at = None
-        timer.running = False
-        timer.version += 1
+        pause_timer(timer, now)
     elif body.action == 'resume' and not timer.running and timer.phase in ('focus', 'break'):
         timer.started_at = now
         timer.ends_at = now + timer.remaining
@@ -632,7 +640,7 @@ def state(db: DB, user: Account):
     dedicated = {}
     for log in logs:dedicated[log.task_id]=dedicated.get(log.task_id,0)+log.seconds
     task_values=[{**t.model_dump(),'focus_plan':focus_policy.plan(t.minutes,t.break_minutes,dedicated.get(t.id,0))} for t in tasks]
-    return {'assistant_registrations':assistant_registration.pending_all(db,user),'assistant_surfaces':assistant_surfaces.PROFILES,'assistant_threads':assistant_threads(db,user),'focus_recovery_until':focus_policy.recovery_until(db,user),'assistant_registration': assistant_registration.pending(db,user), 'account_terms': account_terms.state(db, user), 'user': {'name': user.name, 'email': user.email}, 'revision': user.revision, 'server_time': time.time(), 'tasks': task_values, 'categories': rows(db, Category, user), 'routines': rows(db, Routine, user), 'timer': timer, 'logs': logs[:500], 'total_focus_seconds': sum(x.seconds for x in logs), 'ideas': rows(db, Idea, user), 'projects': projects, 'task_projects': task_projects, 'conversations': conversations, 'ai_provider': connection_status(db, user)['provider'], 'assistant_messages': recent_messages(db, user, 40), 'assistant_settings': public_settings(db, user)}
+    return {'assistant_registrations':assistant_registration.pending_all(db,user),'assistant_surfaces':assistant_surfaces.PROFILES,'assistant_threads':assistant_threads(db,user),'focus_recovery_until':focus_policy.recovery_until(db,user),'assistant_registration': assistant_registration.pending(db,user), 'account_terms': account_terms.state(db, user), 'user': {'name': user.name, 'email': user.email}, 'revision': user.revision, 'server_time': time.time(), 'tasks': task_values, 'categories': rows(db, Category, user), 'routines': rows(db, Routine, user), 'timer': timer, 'logs': logs[:500], 'total_focus_seconds': sum(x.seconds for x in logs), 'ideas': rows(db, Idea, user), 'projects': projects, 'task_projects': task_projects, 'conversations': conversations, 'ai_provider': connection_status(db, user)['provider'], 'assistant_messages': recent_messages(db, user, 40), 'assistant_settings': public_settings(db, user), **organizer.organizer_state(db, user)}
 
 
 class ProjectIn(BaseModel):

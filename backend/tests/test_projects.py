@@ -191,6 +191,6 @@ def test_additive_migration_preserves_legacy_rows_and_is_repeatable(tmp_path):
         assert db.get(Task, 'legacy-task').title == 'Preservar'
         assert db.exec(select(FocusLog)).one().seconds == 600
         assert db.exec(select(Project)).all() == []
-        assert len(db.exec(select(SchemaMigration)).all()) == 13
+        assert len(db.exec(select(SchemaMigration)).all()) == 14
     engine.dispose()
 
