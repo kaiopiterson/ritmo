@@ -30,9 +30,17 @@ foreach ($name in $assets.Keys) {
     Copy-Item -LiteralPath $src -Destination (Join-Path $assetDir $name) -Force
 }
 $protected = Join-Path $runtime '.private-backups'
-if (!(Test-Path -LiteralPath $protected) -or !(Get-Acl -LiteralPath $protected).AreAccessRulesProtected) { throw 'Diretório de backups protegido indisponível.' }
+if (!(Test-Path -LiteralPath $protected)) { throw 'Diretório de backups indisponível.' }
 $backupDir = Join-Path $protected ('auto-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + $target.Substring(0,7))
-New-Item -ItemType Directory -Path $backupDir -ErrorAction Stop | Out-Null
+$security = [System.Security.AccessControl.DirectorySecurity]::new()
+$security.SetAccessRuleProtection($true, $false)
+$runnerSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+foreach ($sid in @($runnerSid, [System.Security.Principal.SecurityIdentifier]::new('S-1-5-18'), [System.Security.Principal.SecurityIdentifier]::new('S-1-5-32-544'))) {
+    $rule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')
+    $security.AddAccessRule($rule)
+}
+[System.IO.FileSystemAclExtensions]::CreateDirectory($security, $backupDir) | Out-Null
+if (!(Get-Acl -LiteralPath $backupDir).AreAccessRulesProtected) { throw 'Não foi possível proteger o backup.' }
 $dump = 'ritmo-' + [guid]::NewGuid().ToString('N') + '.dump'
 Check-Recordings
 docker exec assistente-rotinas-db-1 pg_dump -U rotinas -d rotinas -Fc -f "/tmp/$dump"
@@ -74,3 +82,4 @@ foreach ($endpoint in @('http://127.0.0.1:3210/api/version','http://127.0.0.1:32
     if ($actual.revision -ne $target) { throw "Versão incorreta: $endpoint" }
 }
 Write-Host "Deploy concluído: $target. Backup: $backupDir"
+
