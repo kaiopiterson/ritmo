@@ -2,6 +2,8 @@
 
 Estado: preparação em `feat/mcp-ritmo`. O Compose isolado `compose.mcp.yaml` fornece um servidor local de preparação em `127.0.0.1:38761/mcp`, com reinício automático enquanto o Docker Desktop estiver ativo. Responde ao handshake MCP e retorna uma lista vazia de ferramentas. Nenhum acesso a contas ou autorização está disponível; não conecte serviços externos a esta versão. As primitivas de verificação PKCE S256 e de endereços de retorno estão em `backend/app/mcp_security.py`, com testes isolados. Nenhum endpoint MCP externo está publicado; as primitivas não emitem nem validam tokens.
 
+Foram preparados componentes internos ainda não ligados a rotas: `mcp_adapter.py` limita consultas à conta recebida e prepara propostas revisáveis de rotina/atividade; `mcp_tokens.py` contém armazenamento de hash, verificação de escopo e público, expiração e revogação de tokens. Esses componentes exigem uma camada de autorização e migração antes do uso real; ainda não oferecem login OAuth nem ferramentas disponíveis no servidor.
+
 O objetivo é permitir que cada pessoa conecte sua conta Ritmo a clientes MCP remotos, como ChatGPT e Claude, para consultar e propor a criação de atividades, rotinas, ideias e projetos. A conexão é individual e revogável.
 
 ## Limites da versão inicial
