@@ -24,9 +24,7 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
       - name: Publicar revisão aprovada
-        shell: powershell
+        shell: cmd
         env:
           RITMO_TARGET_REVISION: ${{ github.event.workflow_run.head_sha }}
-        run: |
-          & 'E:\gestao-de-tempo\ritmo-github-runner\tools\powershell\pwsh.exe' -NoProfile -File ./scripts/deploy-automatico.ps1
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        run: '"E:\gestao-de-tempo\ritmo-github-runner\tools\powershell\pwsh.exe" -NoProfile -ExecutionPolicy Bypass -File scripts\deploy-automatico.ps1'
