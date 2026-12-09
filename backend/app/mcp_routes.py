@@ -84,7 +84,7 @@ def create_router(db_session, current_user, throttle):
                 or not scopes or not set(scopes) <= mcp_tokens.ALLOWED_SCOPES):
             raise HTTPException(400, 'Solicitação de autorização inválida')
         user, session_id = session_identity(request, db)
-        page_headers = {'Content-Security-Policy': "default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+        page_headers = {'Content-Security-Policy': "default-src 'none'; form-action 'self' https://chatgpt.com https://claude.ai; base-uri 'none'; frame-ancestors 'none'",
                         'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY'}
         if not user:
             return HTMLResponse('<h1>Conectar ao Ritmo</h1><p>Entre na sua conta Ritmo em outra aba e volte aqui.</p>'
