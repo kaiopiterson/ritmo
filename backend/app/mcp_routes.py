@@ -27,7 +27,7 @@ def enabled():
     return os.getenv('MCP_ENABLED', '').lower() == 'true'
 
 
-def create_router(db_session, current_user, throttle):
+def create_router(db_session, current_user, throttle, check_schedule):
     router = APIRouter(prefix='/mcp/oauth')
 
     def require_enabled():
@@ -105,7 +105,7 @@ def create_router(db_session, current_user, throttle):
             '<title>Autorizar conexão · Ritmo</title><h1>Autorizar conexão</h1>'
             f'<p>Conta: {html.escape(user.email)}</p><p>Cliente informado: {html.escape(client.name)}</p>'
             f'<p>Retorno: {html.escape(q["redirect_uri"])}</p><p>Permissões: {html.escape(names)}</p>'
-            '<p>Atividades e rotinas exigem confirmação no Ritmo. Ideias e projetos podem ser criados diretamente. Conversas e gravações não são compartilhadas.</p>'
+            '<p>Atividades e rotinas exigem confirmação explícita no ChatGPT ou no Ritmo. Ideias e projetos podem ser criados diretamente. Conversas e gravações não são compartilhadas.</p>'
             f'<form action="/api/mcp/oauth/approve" method="post"><input type="hidden" name="nonce" value="{html.escape(nonce, quote=True)}">'
             '<button type="submit">Autorizar conexão</button></form><p>Para cancelar, feche esta janela.</p></html>', headers=page_headers)
 
@@ -179,8 +179,8 @@ def create_router(db_session, current_user, throttle):
         token = request.headers.get('authorization', '')
         if not token.startswith('Bearer '):
             raise HTTPException(401, 'Autorização necessária')
-        scope = (PROPOSE if body.tool == 'propor_rotina_atividades' else
-                 WRITE if body.tool in ('salvar_ideia', 'criar_projeto') else READ)
+        scope = (PROPOSE if body.tool in ('propor_rotina_atividades', 'propor_edicao_atividade', 'propor_edicao_rotina') else
+                 WRITE if body.tool in ('salvar_ideia', 'criar_projeto', 'confirmar_proposta') else READ)
         user_id = mcp_tokens.verify(db, token[7:], RESOURCE, scope)
         if not user_id:
             raise HTTPException(401, 'Autorização inválida ou expirada')
@@ -197,6 +197,12 @@ def create_router(db_session, current_user, throttle):
         try:
             if body.tool == 'propor_rotina_atividades':
                 return {'result': mcp_adapter.propose_registration(db, user, body.arguments)}
+            if body.tool == 'propor_edicao_atividade':
+                return {'result': mcp_adapter.propose_task_edit(db, user, body.arguments, check_schedule)}
+            if body.tool == 'propor_edicao_rotina':
+                return {'result': mcp_adapter.propose_routine_edit(db, user, body.arguments)}
+            if body.tool == 'confirmar_proposta':
+                return {'result': mcp_adapter.confirm_proposal(db, user, body.arguments, check_schedule)}
             if body.tool == 'salvar_ideia':
                 return {'result': mcp_adapter.save_idea(db, user, body.arguments)}
             if body.tool == 'criar_projeto':

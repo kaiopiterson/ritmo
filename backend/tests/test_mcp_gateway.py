@@ -36,6 +36,10 @@ def test_gateway_requires_auth_and_forwards_only_declared_tools(monkeypatch):
     assert client.post('/mcp', json=init, headers=headers).json()['result']['serverInfo']['name'] == 'ritmo-mcp'
     tools = client.post('/mcp', json={'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list'}, headers=headers).json()['result']['tools']
     assert {'salvar_ideia', 'criar_projeto', 'propor_rotina_atividades'} <= {tool['name'] for tool in tools}
+    confirmation = next(tool for tool in tools if tool['name'] == 'confirmar_proposta')
+    assert confirmation['annotations']['readOnlyHint'] is False
+    assert confirmation['securitySchemes'][0]['scopes'] == ['ritmo:write']
+    assert {'propor_edicao_atividade', 'propor_edicao_rotina'} <= {tool['name'] for tool in tools}
     bad = client.post('/mcp', json={'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call', 'params': {'name': 'raw_sql'}}, headers=headers)
     assert bad.json()['error']['code'] == -32602
     call = {'jsonrpc': '2.0', 'id': 4, 'method': 'tools/call', 'params': {'name': 'listar_ideias', 'arguments': {}}}

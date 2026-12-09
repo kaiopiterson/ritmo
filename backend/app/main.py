@@ -176,7 +176,7 @@ def throttle(key, limit):
 app.include_router(push.create_router(db_session, current_user, throttle))
 app.include_router(release.router)
 from . import mcp_routes
-app.include_router(mcp_routes.create_router(db_session, current_user, throttle))
+app.include_router(mcp_routes.create_router(db_session, current_user, throttle, lambda db, user, changes: check_schedule(db, user, changes)))
 
 
 class Credentials(BaseModel):

@@ -1,5 +1,7 @@
 # Estado atual do Ritmo
 
+Confirmação MCP no chat: preparada nesta entrega para cadastros de rotinas e atividades e para edições de atividades e nomes de rotinas. Propostas exigem revisão e confirmação explícita; teste real e publicação devem ser verificados separadamente. O formulário do Ritmo passa a avisar quando todas as atividades de uma proposta foram retiradas.
+
 Conector MCP: correção preparada para a página de consentimento OAuth. A política `same-origin` permite ao navegador enviar a origem no formulário, sem divulgar a URL de autorização a outros sites. A validação da origem, da sessão e do nonce permanece obrigatória. A publicação e o teste de conexão real dependem da conclusão desta entrega.
 
 Referência: 08/12/2026. Acesso: https://ritmo.cortexlab.software. Repositório: https://github.com/kaiopiterson/ritmo.

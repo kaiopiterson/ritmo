@@ -48,9 +48,45 @@ def test_oauth_with_existing_login_and_scope_revoke(client, monkeypatch):
     assert client.post('/mcp/oauth/token', headers=HEADERS, data=refresh_payload).status_code == 400
     headers = {**HEADERS, 'Authorization': 'Bearer ' + token}
     assert client.post('/mcp/oauth/validate', headers=headers).status_code == 200
-    result = client.post('/mcp/oauth/invoke', headers=headers, json={'tool': 'propor_rotina_atividades', 'arguments': {'routine_name': 'Estudar'}})
+    result = client.post('/mcp/oauth/invoke', headers=headers, json={'tool': 'propor_rotina_atividades', 'arguments': {
+        'routine_name': 'Estudar', 'activities': [{'title': 'Ler', 'minutes': 30, 'break_minutes': 5}]}})
     assert result.status_code == 200, result.text
     assert client.get('/state').json()['routines'] == []
+    proposal_id = result.json()['result']['id']
+    confirm = {'tool': 'confirmar_proposta', 'arguments': {'proposal_id': proposal_id}}
+    applied = client.post('/mcp/oauth/invoke', headers=headers, json=confirm)
+    assert applied.status_code == 200, applied.text
+    state = client.get('/state').json()
+    assert len(state['routines']) == 1 and len(state['tasks']) == 1
+    task = state['tasks'][0]
+    assert task['title'] == 'Ler' and task['routine_id'] == state['routines'][0]['id']
+    assert task['minutes'] == 30 and task['break_minutes'] == 5
+    assert client.post('/mcp/oauth/invoke', headers=headers, json=confirm).json()['result']['replayed'] is True
+    edit = client.post('/mcp/oauth/invoke', headers=headers, json={'tool': 'propor_edicao_atividade',
+        'arguments': {'task_id': task['id'], 'minutes': 20}})
+    assert edit.status_code == 200, edit.text
+    assert client.get('/state').json()['tasks'][0]['minutes'] == 30
+    changed = client.post('/mcp/oauth/invoke', headers=headers, json={'tool': 'confirmar_proposta',
+        'arguments': {'proposal_id': edit.json()['result']['id']}})
+    assert changed.status_code == 200, changed.text
+    assert client.get('/state').json()['tasks'][0]['minutes'] == 20
+    stale = client.post('/mcp/oauth/invoke', headers=headers, json={'tool': 'propor_edicao_atividade',
+        'arguments': {'task_id': task['id'], 'minutes': 25}})
+    assert stale.status_code == 200
+    web = {'X-Ritmo-Client': 'web', 'Origin': 'https://ritmo.cortexlab.software'}
+    assert client.post('/tasks', headers=web, json={'title': 'Outra atividade'}).status_code == 200
+    rejected = client.post('/mcp/oauth/invoke', headers=headers, json={'tool': 'confirmar_proposta',
+        'arguments': {'proposal_id': stale.json()['result']['id']}})
+    assert rejected.status_code == 409
+    assert next(t for t in client.get('/state').json()['tasks'] if t['id'] == task['id'])['minutes'] == 20
+    rename = client.post('/mcp/oauth/invoke', headers=headers, json={'tool': 'propor_edicao_rotina',
+        'arguments': {'routine_id': state['routines'][0]['id'], 'name': 'Leitura'}})
+    assert rename.status_code == 200
+    assert client.get('/state').json()['routines'][0]['name'] == 'Estudar'
+    renamed = client.post('/mcp/oauth/invoke', headers=headers, json={'tool': 'confirmar_proposta',
+        'arguments': {'proposal_id': rename.json()['result']['id']}})
+    assert renamed.status_code == 200
+    assert client.get('/state').json()['routines'][0]['name'] == 'Leitura'
     idea = {'request_id': '13723904-8056-465c-9a67-e297071f31d7', 'title': 'Uma ideia'}
     saved = client.post('/mcp/oauth/invoke', headers=headers, json={'tool': 'salvar_ideia', 'arguments': idea})
     assert saved.status_code == 200, saved.text
@@ -65,7 +101,6 @@ def test_oauth_with_existing_login_and_scope_revoke(client, monkeypatch):
     assert invalid.status_code == 422
     connections = client.get('/mcp/oauth/connections').json()
     assert len(connections) == 1
-    web = {'X-Ritmo-Client': 'web', 'Origin': 'https://ritmo.cortexlab.software'}
     assert client.delete('/mcp/oauth/connections/' + connections[0]['id'], headers=web).status_code == 200
     assert client.post('/mcp/oauth/validate', headers=headers).status_code == 401
     assert client.post('/mcp/oauth/token', headers=HEADERS, data={**refresh_payload, 'refresh_token': rotated.json()['refresh_token']}).status_code == 400
