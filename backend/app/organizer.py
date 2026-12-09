@@ -219,7 +219,7 @@ def create_router(db_session, current_user, get_timer, pause_timer, touch):
             pause_timer(timer, time.time())
             db.add(timer)
             paused = True
-        item = TaskInterruption(id=str(body.request_id), user_id=user.id, task_id=task.id, note=body.note, paused_timer=paused)
+        item = TaskInterruption(id=str(body.request_id), user_id=user.id, task_id=task.id, note=body.note, paused_timer=paused, created_at=time.time())
         db.add(item)
         touch(db, user)
         db.commit()
@@ -276,3 +276,4 @@ def create_router(db_session, current_user, get_timer, pause_timer, touch):
         return {'version': row.version}
 
     return router
+

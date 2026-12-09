@@ -1,0 +1,7 @@
+# Deploy automático do Ritmo
+
+O workflow aguarda o CI `Ritmo checks` terminar com sucesso em um push para `main` e executa apenas a revisão atual da branch. Ele requer runner exclusivo Windows com os rótulos `self-hosted`, `Windows`, `X64` e `ritmo-production` e acesso ao Docker Desktop, Git, PowerShell 7, arquivos privados e modelos existentes em `E:\gestao-de-tempo\assistente-rotinas`. Sem runner registrado, o deploy não é executado.
+
+O processo cria backup integral com áudio e cópia das configurações no diretório privado protegido, preserva tags das imagens, bloqueia se há gravação ativa, constrói API e web identificadas e atualiza somente esses serviços. Confere a revisão local dos endpoints. Se houver gravação ativa, CI falhar, a main mudar ou alguma etapa falhar, a execução falha: acompanhe em Actions e execute o CI novamente após resolver o impedimento. O deploy não reverte automaticamente uma migração ou imagens em caso de falha; siga o procedimento de retorno documentado em `atualizacao-manual.md` e preserve o banco.
+
+O runner pode executar código da main com acesso ao servidor, Docker, dados e segredos. Use runner exclusivo neste repositório, proteja a branch main e o acesso de administradores, mantenha o Windows e Docker ativos e não permita PRs de terceiros executarem nele. Antes de ativar, valide a ACL e retenção dos backups integrais, permissões do usuário de serviço, acesso do runner ao Docker e teste com dados isolados. O cadastro e inicialização do runner alteram a infraestrutura e exigem aprovação específica.
