@@ -80,7 +80,10 @@ async def security(request: Request, call_next):
         client = request.headers.get('x-ritmo-client')
         browser_request = client == 'web' and (not origin or origin == os.getenv('APP_ORIGIN', 'http://localhost:3210'))
         native_request = client == 'android' and not origin
-        if not (browser_request or native_request):
+        mcp_request = (client == 'mcp' and not origin and request.url.path in
+                       ('/mcp/oauth/register', '/mcp/oauth/token', '/mcp/oauth/invoke', '/mcp/oauth/validate'))
+        mcp_approval = request.url.path == '/mcp/oauth/approve' and origin == os.getenv('APP_ORIGIN')
+        if not (browser_request or native_request or mcp_request or mcp_approval):
             return JSONResponse({'detail': 'Origem inválida. Atualize APP_ORIGIN se mudou o endereço.'}, status_code=403)
         raw_audio = request.method == 'PUT' and re.fullmatch(r'/conversations/[^/]+/recordings/[^/]+/blocks/[0-9]+', request.url.path)
         limit = 256*1024 if raw_audio else 32768
@@ -172,6 +175,8 @@ def throttle(key, limit):
 
 app.include_router(push.create_router(db_session, current_user, throttle))
 app.include_router(release.router)
+from . import mcp_routes
+app.include_router(mcp_routes.create_router(db_session, current_user, throttle))
 
 
 class Credentials(BaseModel):

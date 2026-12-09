@@ -46,6 +46,27 @@ async function signup(page: Page) {
   await page.getByRole('button', {name: 'Criar meu espaço', exact: true}).click();
   await expect(page.getByRole('heading', {name: 'Seu dia, com intenção.', exact: true})).toBeVisible();
 }
+
+test('permite revisar e desconectar acesso MCP', async ({page, isMobile}) => {
+  test.skip(isMobile, 'O acesso em desktop cobre o diálogo compartilhado.');
+  let revoked = false;
+  await page.route('**/api/mcp/oauth/connections**', async route => {
+    if (route.request().method() === 'DELETE') {
+      revoked = true;
+      await route.fulfill({status: 200, json: {ok: true}});
+    } else {
+      await route.fulfill({status: 200, json: [{id: 'grant-test', client: 'Assistente de teste', scope: 'ritmo:read', expires: 2000000000}]});
+    }
+  });
+  await signup(page);
+  await page.getByRole('button', {name: 'Conta e acesso'}).click();
+  const section = page.getByRole('region', {name: 'Conexões com assistentes'});
+  await expect(section.getByText('Assistente de teste')).toBeVisible();
+  await section.getByRole('button', {name: 'Desconectar', exact: true}).click();
+  await section.getByRole('button', {name: 'Confirmar', exact: true}).click();
+  await expect(section.getByText('Nenhuma conexão ativa.')).toBeVisible();
+  expect(revoked).toBe(true);
+});
 async function touchTargets(page: Page) {
   // Select and measure in one browser turn: React may replace a previously
   // selected button between locator resolution and evaluation.

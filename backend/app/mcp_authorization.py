@@ -5,7 +5,7 @@ import time
 from sqlmodel import Field, SQLModel, select
 
 from .mcp_security import valid_redirect, verify_pkce
-from .mcp_tokens import ALLOWED_SCOPES, issue
+from .mcp_tokens import ALLOWED_SCOPES, issue, issue_refresh
 
 
 class McpAuthorizationCode(SQLModel, table=True):
@@ -48,6 +48,8 @@ def exchange_code(db, raw, client_id, redirect_uri, audience, verifier):
         return None
     code.used = True
     db.add(code)
-    token = issue(db, code.user_id, code.scope.split(), code.audience)
+    grant_id = secrets.token_urlsafe(24)
+    token = issue(db, code.user_id, code.scope.split(), code.audience, client_id=code.client_id, grant_id=grant_id)
+    refresh_token = issue_refresh(db, code.user_id, code.client_id, grant_id, code.scope.split(), code.audience)
     db.flush()
-    return {'access_token': token, 'token_type': 'Bearer', 'expires_in': 3600, 'scope': code.scope}
+    return {'access_token': token, 'refresh_token': refresh_token, 'token_type': 'Bearer', 'expires_in': 3600, 'scope': code.scope}

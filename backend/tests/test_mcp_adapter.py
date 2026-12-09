@@ -1,4 +1,5 @@
 import pytest
+from uuid import uuid4
 from fastapi import HTTPException
 from sqlmodel import Session, SQLModel, create_engine, select
 
@@ -39,3 +40,20 @@ def test_registration_requires_review_and_does_not_replace_pending(db):
         mcp_adapter.propose_registration(db, user, draft)
     assert error.value.status_code == 409
     assert len(db.exec(select(Proposal)).all()) == 1
+
+
+def test_idea_and_project_create_are_idempotent_and_account_scoped(db):
+    ana = User(email='a@example.com', name='Ana', password='hash')
+    bia = User(email='b@example.com', name='Bia', password='hash')
+    db.add_all([ana, bia]); db.commit()
+    idea = {'request_id': str(uuid4()), 'title': 'Livro', 'description': 'Uma ideia'}
+    assert mcp_adapter.save_idea(db, ana, idea)['replayed'] is False
+    assert mcp_adapter.save_idea(db, ana, idea)['replayed'] is True
+    with pytest.raises(HTTPException):
+        mcp_adapter.save_idea(db, bia, idea)
+    project = {'request_id': str(uuid4()), 'name': 'Livro', 'outcome': 'Primeira versão',
+               'starts_on': '2026-12-09', 'due_on': '2027-03-09'}
+    assert mcp_adapter.create_project(db, ana, project)['replayed'] is False
+    assert mcp_adapter.create_project(db, ana, project)['replayed'] is True
+    with pytest.raises(HTTPException):
+        mcp_adapter.create_project(db, bia, project)

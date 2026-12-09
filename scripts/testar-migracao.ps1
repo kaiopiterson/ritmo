@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Backup, [switch]$TestarAcesso, [switch]$TestarArmazenamento, [switch]$TestarRegistro)
+param([Parameter(Mandatory=$true)][string]$Backup, [switch]$TestarAcesso, [switch]$TestarArmazenamento, [switch]$TestarRegistro, [string]$ApiImage = 'assistente-rotinas-api')
 $ErrorActionPreference = 'Stop'
 $ritmoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $ritmoBackup = (Resolve-Path -LiteralPath $Backup).Path
@@ -47,7 +47,7 @@ print('PostgreSQL backup restored and migrated twice: all existing business-tabl
     if ($TestarAcesso) { $ritmoCode += "`nimport runpy; runpy.run_path('tests/check_access_postgres.py')`n" }
     if ($TestarArmazenamento) { $ritmoCode += "`nimport runpy; runpy.run_path('tests/check_audio_storage_postgres.py')`n" }
     if ($TestarRegistro) { $ritmoCode += "`nimport runpy; runpy.run_path('tests/check_registration_postgres.py')`n" }
-    docker run --rm --network ('container:' + $ritmoContainer) --memory 512m --cpus 1 -e DATABASE_URL=postgresql+psycopg://rotinas@127.0.0.1:5432/ritmo_check --entrypoint python assistente-rotinas-api -c $ritmoCode
+    docker run --rm --network ('container:' + $ritmoContainer) --memory 512m --cpus 1 -e DATABASE_URL=postgresql+psycopg://rotinas@127.0.0.1:5432/ritmo_check --entrypoint python $ApiImage -c $ritmoCode
     if ($LASTEXITCODE -ne 0) { throw 'A validação da migração falhou.' }
 } finally {
     if ($ritmoStarted) {

@@ -10,6 +10,7 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+    networks: [default, ritmo_edge]
     healthcheck:
       test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
       interval: 15s
@@ -20,10 +21,14 @@ services:
     command: [--no-autoupdate, --config, /etc/cloudflared/config.yml, tunnel, run]
     volumes:
       - ./mcp/cloudflared.yml:/etc/cloudflared/config.yml:ro
-      - ./.mcp-private/tunnel.json:/etc/cloudflared/credentials.json:ro
+      - ${RITMO_MCP_CREDENTIAL_FILE:-./.mcp-private/tunnel.json}:/etc/cloudflared/credentials.json:ro
     depends_on:
       mcp: {condition: service_healthy}
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+networks:
+  ritmo_edge:
+    external: true
+    name: assistente-rotinas_edge

@@ -13,8 +13,9 @@ from .models import GoogleIdentity, GoogleAuthFlow
 from .models import TaskStep, TaskInterruption, WeeklyPractice
 from .models import DayIntention, NextChoice, RoutineObservation
 from .mcp_authorization import McpAuthorizationCode
-from .mcp_tokens import McpToken
+from .mcp_tokens import McpToken, McpRefreshToken
 from .mcp_consent import McpConsent
+from .mcp_clients import McpClient
 
 
 def migrate(engine):
@@ -25,7 +26,7 @@ def migrate(engine):
     audio = [ConversationAudioConsent.__table__, ConversationAudioEvent.__table__]
     storage = [ConversationRecording.__table__, ConversationAudioBlock.__table__, ConversationAudioGap.__table__, AudioStorageQuota.__table__]
     transcripts = [ConversationTranscript.__table__, ConversationTranscriptReview.__table__]
-    controlled = {table.name for table in additions + growth + conversations + access + audio + storage + transcripts + [AccountTerms.__table__,FocusRecovery.__table__,PushSubscription.__table__,PushEvent.__table__,ProjectTaskCreation.__table__,GoogleIdentity.__table__,GoogleAuthFlow.__table__,TaskStep.__table__,TaskInterruption.__table__,WeeklyPractice.__table__,DayIntention.__table__,NextChoice.__table__,RoutineObservation.__table__,McpAuthorizationCode.__table__,McpToken.__table__,McpConsent.__table__]} | {SchemaMigration.__tablename__}
+    controlled = {table.name for table in additions + growth + conversations + access + audio + storage + transcripts + [AccountTerms.__table__,FocusRecovery.__table__,PushSubscription.__table__,PushEvent.__table__,ProjectTaskCreation.__table__,GoogleIdentity.__table__,GoogleAuthFlow.__table__,TaskStep.__table__,TaskInterruption.__table__,WeeklyPractice.__table__,DayIntention.__table__,NextChoice.__table__,RoutineObservation.__table__,McpAuthorizationCode.__table__,McpToken.__table__,McpRefreshToken.__table__,McpConsent.__table__,McpClient.__table__]} | {SchemaMigration.__tablename__}
     with engine.begin() as connection:
         if engine.dialect.name == 'postgresql':
             connection.execute(text('SELECT pg_advisory_xact_lock(734821907)'))
@@ -116,7 +117,9 @@ def migrate(engine):
         if connection.execute(select(SchemaMigration.version).where(SchemaMigration.version == 16)).first() is None:
             McpAuthorizationCode.__table__.create(connection, checkfirst=True)
             McpToken.__table__.create(connection, checkfirst=True)
+            McpRefreshToken.__table__.create(connection, checkfirst=True)
             McpConsent.__table__.create(connection, checkfirst=True)
+            McpClient.__table__.create(connection, checkfirst=True)
             connection.execute(insert(SchemaMigration).values(version=16, applied_at=time.time()))
         # Privacy-preserving dumps omit audio payloads, metadata and its quota.
         # A restored ledger still needs an empty quota row to start fresh.

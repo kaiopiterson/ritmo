@@ -17,5 +17,5 @@ def test_mcp_migration_is_additive_and_repeatable():
     with Session(engine) as db:
         assert db.get(User, user_id).name == 'Ana'
         assert db.exec(select(SchemaMigration).where(SchemaMigration.version == 16)).first()
-    assert {'mcptoken', 'mcpauthorizationcode', 'mcpconsent'} <= set(inspect(engine).get_table_names())
+    assert {'mcptoken', 'mcprefreshtoken', 'mcpauthorizationcode', 'mcpconsent', 'mcpclient'} <= set(inspect(engine).get_table_names())
     engine.dispose()
