@@ -1,0 +1,6 @@
+tunnel: eaec13d7-f082-47dd-b81f-87ace9a86dfb
+credentials-file: /etc/cloudflared/credentials.json
+ingress:
+  - hostname: mcp.cortexlab.software
+    service: http://mcp:8080
+  - service: http_status:404
