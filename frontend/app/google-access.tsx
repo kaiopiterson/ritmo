@@ -1,6 +1,7 @@
 'use client';
 import {useEffect, useState, type FormEvent} from 'react';
 import Modal from './modal';
+import McpConnections from './mcp-connections';
 
 type Config = {enabled: boolean; registration_allowed: boolean};
 type Account = {google_enabled: boolean; password_login_enabled: boolean; google: {email: string; linked_at: number} | null};
@@ -55,5 +56,6 @@ export default function AccountAccess({close, canRedirect, refresh}: {close: () 
       </form>}
       <p className="fine-print">Permissões limitadas a identificação, nome e e-mail. Nenhum conteúdo de tarefa ou conversa a dois é enviado ao Google para autenticar. <a href="/privacidade">Como esses dados são usados</a>.</p>
     </>}
+    <McpConnections />
   </Modal>;
 }

@@ -73,13 +73,26 @@ foreach ($service in @('api','web')) {
 $env:RITMO_REVISION = $target
 docker @compose build api web
 Check-Exit
+$env:RITMO_MCP_CREDENTIAL_FILE = 'E:\gestao-de-tempo\ritmo-mcp\.mcp-private\tunnel.json'
+if (!(Test-Path -LiteralPath $env:RITMO_MCP_CREDENTIAL_FILE)) { throw 'Credencial do túnel MCP indisponível.' }
+$mcpCompose = @('compose', '--project-name', 'ritmo-mcp', '-f', (Join-Path $root 'compose.mcp.yaml'))
+docker @mcpCompose build mcp
+Check-Exit
+& (Join-Path $root 'scripts\testar-migracao.ps1') -Backup (Join-Path $backupDir $dump)
+if (-not $?) { throw 'Ensaio de migração falhou.' }
 Check-Main
 Check-Recordings
 docker @compose up -d --no-deps --wait api web
+Check-Exit
+docker @mcpCompose up -d --no-deps --wait mcp
 Check-Exit
 foreach ($endpoint in @('http://127.0.0.1:3210/api/version','http://127.0.0.1:3210/version')) {
     $actual = Invoke-RestMethod $endpoint -TimeoutSec 20
     if ($actual.revision -ne $target) { throw "Versão incorreta: $endpoint" }
 }
+$mcpHealth = Invoke-RestMethod 'http://127.0.0.1:38761/health' -TimeoutSec 20
+if ($mcpHealth.status -ne 'ok') { throw 'MCP indisponível após a atualização.' }
+$mcpMetadata = Invoke-RestMethod 'http://127.0.0.1:38761/.well-known/oauth-authorization-server' -TimeoutSec 20
+if ($mcpMetadata.issuer -ne 'https://mcp.cortexlab.software') { throw 'Autorização MCP indisponível após a atualização.' }
 Write-Host "Deploy concluído: $target. Backup: $backupDir"
 
