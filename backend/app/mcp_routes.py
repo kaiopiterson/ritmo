@@ -85,7 +85,7 @@ def create_router(db_session, current_user, throttle):
             raise HTTPException(400, 'Solicitação de autorização inválida')
         user, session_id = session_identity(request, db)
         page_headers = {'Content-Security-Policy': "default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
-                        'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY'}
+                        'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY'}
         if not user:
             return HTMLResponse('<h1>Conectar ao Ritmo</h1><p>Entre na sua conta Ritmo em outra aba e volte aqui.</p>'
                                 '<p><a href="https://ritmo.cortexlab.software/" target="_blank" rel="noopener">Abrir Ritmo</a></p>'

@@ -1,5 +1,7 @@
 # Estado atual do Ritmo
 
+Conector MCP: correção preparada para a página de consentimento OAuth. A política `same-origin` permite ao navegador enviar a origem no formulário, sem divulgar a URL de autorização a outros sites. A validação da origem, da sessão e do nonce permanece obrigatória. A publicação e o teste de conexão real dependem da conclusão desta entrega.
+
 Referência: 08/12/2026. Acesso: https://ritmo.cortexlab.software. Repositório: https://github.com/kaiopiterson/ritmo.
 
 Planejamento do dia integrado ao web no PR #25 e ao Android no PR #10, publicado no ambiente pela revisão `8b21a8ab55920933ba3d7a4f9dd205af82d8e778`. A migração aditiva 15 foi aplicada; API e web estão saudáveis. Ensaio em cópia isolada confirmou migração repetida sem alteração dos registros existentes. Validação em emulador, aparelho físico e TalkBack permanece pendente. [Regras, compatibilidade, testes e roteiro de usabilidade](planejamento-do-dia.md).
