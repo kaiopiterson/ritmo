@@ -6,7 +6,7 @@ O arquivo `.mcp-private/tunnel.json` contém a credencial do túnel, está ignor
 
 Foram preparados componentes internos ainda não ligados a rotas: `mcp_adapter.py` limita consultas à conta recebida e prepara propostas revisáveis de rotina/atividade; `mcp_tokens.py` contém armazenamento de hash, verificação de escopo e público, expiração e revogação de tokens. Esses componentes exigem uma camada de autorização e migração antes do uso real; ainda não oferecem login OAuth nem ferramentas disponíveis no servidor.
 
-`mcp_authorization.py` prepara códigos temporários de uso único vinculados a conta, cliente, redirecionamento, público, escopos e PKCE S256. O chamador deve autenticar a sessão, obter consentimento e confirmar a transação antes de devolver o token; endpoints, migração e tela de consentimento ainda não foram implementados.
+`mcp_authorization.py` prepara códigos temporários de uso único vinculados a conta, cliente, redirecionamento, público, escopos e PKCE S256. `mcp_consent.py` vincula uma solicitação à sessão e à conta já autenticadas e permite aprová-la uma única vez. A migração aditiva 16 foi preparada e testada em SQLite temporário; ela ainda não foi aplicada no ambiente. Os chamadores ainda precisam autenticar a sessão, validar o cliente e o público, implementar CSRF, obter consentimento na interface e confirmar a transação antes de devolver o token. Os endpoints e a tela de consentimento ainda não foram implementados.
 
 O objetivo é permitir que cada pessoa conecte sua conta Ritmo a clientes MCP remotos, como ChatGPT e Claude, para consultar e propor a criação de atividades, rotinas, ideias e projetos. A conexão é individual e revogável.
 
