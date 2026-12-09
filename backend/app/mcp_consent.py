@@ -12,12 +12,15 @@ from sqlmodel import Field, SQLModel, select
 from .mcp_authorization import create_code
 from .mcp_security import _CHALLENGE, valid_redirect
 from .mcp_tokens import ALLOWED_SCOPES
+from .models import LoginSession
 
 
 class McpConsent(SQLModel, table=True):
     id: str = Field(primary_key=True)
     user_id: str = Field(index=True, foreign_key='user.id')
-    session_id: str = Field(index=True, foreign_key='loginsession.id')
+    # Do not reference loginsession with a foreign key: logout deletes it.
+    # An absent or expired session invalidates approval below.
+    session_id: str = Field(index=True)
     client_id: str
     redirect_uri: str
     audience: str
@@ -35,6 +38,9 @@ def prepare(db, user_id, session_id, client_id, redirect_uri, audience, scopes, 
             or not requested or not requested <= ALLOWED_SCOPES
             or not isinstance(challenge, str) or not _CHALLENGE.fullmatch(challenge)):
         raise ValueError('Invalid consent request')
+    session = db.get(LoginSession, session_id)
+    if not session or session.user_id != user_id or session.expires <= time.time():
+        raise ValueError('Invalid login session')
     raw = secrets.token_urlsafe(48)
     db.add(McpConsent(id=hashlib.sha256(raw.encode('ascii')).hexdigest(), user_id=user_id,
         session_id=session_id, client_id=client_id, redirect_uri=redirect_uri, audience=audience,
@@ -49,8 +55,10 @@ def approve(db, user_id, session_id, raw):
         return None
     digest = hashlib.sha256(raw.encode('utf-8')).hexdigest()
     row = db.exec(select(McpConsent).where(McpConsent.id == digest).with_for_update()).first()
+    session = db.get(LoginSession, session_id)
     if (not row or row.used or row.expires <= time.time()
-            or row.user_id != user_id or row.session_id != session_id):
+            or row.user_id != user_id or row.session_id != session_id
+            or not session or session.user_id != user_id or session.expires <= time.time()):
         return None
     row.used = True
     db.add(row)

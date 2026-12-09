@@ -1,3 +1,4 @@
+import pytest
 from sqlmodel import Session, SQLModel, create_engine
 
 from app.mcp_authorization import exchange_code
@@ -26,7 +27,13 @@ def test_consent_is_bound_to_user_and_session_and_can_be_used_once(monkeypatch):
         assert approve(db, ana.id, 'session-a', request) is None
         token = exchange_code(db, result['code'], 'client', redirect, audience, verifier)
         assert verify(db, token['access_token'], audience, 'ritmo:read') == ana.id
+        with pytest.raises(ValueError):
+            prepare(db, bia.id, 'session-a', 'client', redirect, audience, ['ritmo:read'], challenge)
         expired = prepare(db, ana.id, 'session-a', 'client', redirect, audience, ['ritmo:read'], challenge)
         monkeypatch.setattr('app.mcp_consent.time.time', lambda: 1600)
         assert approve(db, ana.id, 'session-a', expired) is None
+        monkeypatch.setattr('app.mcp_consent.time.time', lambda: 1000)
+        invalidated = prepare(db, ana.id, 'session-a', 'client', redirect, audience, ['ritmo:read'], challenge)
+        db.delete(db.get(LoginSession, 'session-a')); db.flush()
+        assert approve(db, ana.id, 'session-a', invalidated) is None
     engine.dispose()
