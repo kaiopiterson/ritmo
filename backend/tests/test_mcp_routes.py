@@ -27,6 +27,7 @@ def test_oauth_with_existing_login_and_scope_revoke(client, monkeypatch):
     # The browser must send the same-origin Origin on the consent form, while
     # keeping the authorization URL out of cross-origin referrers.
     assert page.headers['referrer-policy'] == 'same-origin'
+    assert "form-action 'self' https://chatgpt.com https://claude.ai" in page.headers['content-security-policy']
     nonce = re.search(r'name="nonce" value="([^"]+)"', page.text).group(1)
     denied = client.post('/mcp/oauth/approve', data={'nonce': nonce}, headers={'Origin': 'https://evil.example'}, follow_redirects=False)
     assert denied.status_code == 403
