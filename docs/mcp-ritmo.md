@@ -4,6 +4,8 @@ Estado: preparação em `feat/mcp-ritmo`. O Compose isolado `compose.mcp.yaml` f
 
 Foram preparados componentes internos ainda não ligados a rotas: `mcp_adapter.py` limita consultas à conta recebida e prepara propostas revisáveis de rotina/atividade; `mcp_tokens.py` contém armazenamento de hash, verificação de escopo e público, expiração e revogação de tokens. Esses componentes exigem uma camada de autorização e migração antes do uso real; ainda não oferecem login OAuth nem ferramentas disponíveis no servidor.
 
+`mcp_authorization.py` prepara códigos temporários de uso único vinculados a conta, cliente, redirecionamento, público, escopos e PKCE S256. O chamador deve autenticar a sessão, obter consentimento e confirmar a transação antes de devolver o token; endpoints, migração e tela de consentimento ainda não foram implementados.
+
 O objetivo é permitir que cada pessoa conecte sua conta Ritmo a clientes MCP remotos, como ChatGPT e Claude, para consultar e propor a criação de atividades, rotinas, ideias e projetos. A conexão é individual e revogável.
 
 ## Limites da versão inicial
