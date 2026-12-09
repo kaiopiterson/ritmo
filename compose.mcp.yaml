@@ -1,0 +1,17 @@
+name: ritmo-mcp
+services:
+  mcp:
+    build:
+      context: ./mcp
+    image: ritmo-mcp-local:0.1.0
+    ports:
+      - "127.0.0.1:38761:8080"
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
