@@ -1,6 +1,6 @@
 # Conectar assistentes ao Ritmo
 
-Estado: implementação em revisão na branch `feat/mcp-ritmo`; ainda não publicada. O gateway MCP usa `https://mcp.cortexlab.software/mcp`. Ele está disponível no túnel dedicado, mas a versão existente ainda responde sem ferramentas enquanto a nova versão não for publicada.
+O gateway MCP usa `https://mcp.cortexlab.software/mcp`. Após a publicação, a descoberta OAuth e a lista de ferramentas autenticada indicam que a integração está disponível; consulte o estado do deploy no GitHub Actions e a revisão em `/api/version` para confirmar qual versão está em execução.
 
 Cada pessoa autoriza sua própria conta do Ritmo por OAuth com PKCE S256. O cliente não recebe a senha ou o cookie do Ritmo. A tela de autorização identifica a conta conectada, o endereço de retorno e as permissões pedidas. Entre no Ritmo com senha ou Google antes de autorizar; se a tela pedir login, abra o Ritmo, entre e retorne à tela de autorização. Para revogar, abra **Conta e acesso → Conexões com assistentes** e escolha **Desconectar**.
 
