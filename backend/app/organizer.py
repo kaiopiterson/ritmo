@@ -172,7 +172,7 @@ def create_router(db_session, current_user, get_timer, pause_timer, touch):
         task = owned_task(db, task_id, user)
         if task.status != 'pending':
             raise HTTPException(409, 'Esta atividade já foi concluída.')
-        step = TaskStep(id=str(body.request_id), user_id=user.id, task_id=task.id, text=body.text, origin=body.origin)
+        step = TaskStep(id=str(body.request_id), user_id=user.id, task_id=task.id, text=body.text, origin=body.origin, created_at=time.time())
         db.add(step)
         touch(db, user)
         db.commit()
