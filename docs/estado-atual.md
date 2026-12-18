@@ -71,3 +71,7 @@ O motor de priorização foi preparado sobre 914e34d e testado em d466ab3 na web
 O teste em e2e/tests/day-planning.spec.ts cobre o acesso, a revisão e o cancelamento em conta descartável. Para verificar o cálculo, execute `node --experimental-strip-types scripts/test-lite.mjs` com Node 22. O histórico operacional fica no registro privado de testes.
 
 Para ativar o chat V4, configure AI_PROVIDER=lite no ambiente do servidor. A API usa o Ollama do host Docker com ritmo-lite-v2:3b, requer autorização de contexto e nunca alterna para outro provedor em caso de falha. O motor de prioridade funciona no navegador, inclusive com o modelo desligado. O microfone continua a usar o serviço de voz do navegador. O chat prepara propostas de registro em áreas permitidas. O usuário revisa o cartão antes de confirmar.
+
+## Consultas da V4 em Meu dia
+
+A revisão 717ee7d ativou o chat local em produção. Na validação seguinte, a contagem de pendências e a escolha por tempo passaram a usar dados da agenda. A resposta de tempo na web acompanha o painel, inclusive esforço e dependências temporárias. A API usa as informações persistidas e mantém a pausa mínima. As consultas não iniciam o foco nem registram atividades. O chat livre continua sujeito à autorização de contexto.

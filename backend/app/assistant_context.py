@@ -125,4 +125,11 @@ def build_context(db, user, timer, now,surface='overview',project_id=None,routin
         'last_seven_days': week,
         'privacy': 'Somente dados desta conta. Notas de tarefas, email, senhas e credenciais não incluídos.',
     }
-    return scope(context,surface,project_id,routine_id,intent)
+    result = scope(context,surface,project_id,routine_id,intent)
+    if surface == 'overview':
+        result['pending_count'] = sum(t.status == 'pending' for t in all_tasks)
+        by_id = {t.id: t for t in tasks}
+        for row in result['tasks']:
+            task = by_id[row['id']]
+            row.update(fixed_time=task.fixed_time, duration_unknown=task.duration_unknown, prep_minutes=task.prep_minutes)
+    return result

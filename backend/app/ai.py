@@ -109,7 +109,7 @@ LITE_MODEL = 'ritmo-lite-v2:3b'
 
 def lite_context(context):
     """Compact only the already scoped, account-owned context."""
-    data = {k: context[k] for k in ('now', 'timezone', 'ui', 'timer', 'focus_policy') if k in context}
+    data = {k: context[k] for k in ('now', 'timezone', 'ui', 'timer', 'focus_policy', 'pending_count') if k in context}
     data['person'] = {k: context.get('person', {}).get(k, '')[:300] for k in ('goal', 'preferences')}
     for key, fields, limit in [
         ('tasks', ('title', 'minutes', 'break_minutes', 'priority', 'scheduled_at', 'status'), 12),
@@ -128,6 +128,10 @@ class LiteProvider:
     def respond(self, message, context, history):
         import json
         import httpx
+        from .lite_queries import answer_agenda
+        direct = answer_agenda(message, context)
+        if direct is not None:
+            return AssistantReply(reply=direct)
         data = lite_context(context)
         import re
         draft_request = data.get('ui', {}).get('can_prepare_registration') and re.search(

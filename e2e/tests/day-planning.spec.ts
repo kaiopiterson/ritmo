@@ -266,6 +266,15 @@ test('chat da V4 identifica o servidor e abre a priorização sem enviar mensage
   await chat.getByLabel('Mensagem ao assistente').fill('Tenho 20 minutos livres e pouca energia. Por onde começo?');
   await chat.getByRole('button', {name:'Enviar mensagem'}).click();
   await expect(page.getByLabel('Minutos livres')).toHaveValue('20');
+  await expect(chat.getByRole('status')).toContainText('Arquivar papéis');
+  await expect(chat.getByRole('status')).toContainText('15 min de foco + 5 min de pausa');
+  await chat.getByLabel('Mensagem ao assistente').fill('Tenho 10 minutos disponíveis. Qual atividade cabe com a pausa?');
+  await chat.getByRole('button', {name:'Enviar mensagem'}).click();
+  await expect(chat.getByRole('status')).toContainText('Nenhum bloco cabe');
+  await chat.getByLabel('Mensagem ao assistente').fill('Tenho 20 minutos disponíveis. Qual atividade cabe com a pausa?');
+  await chat.getByRole('button', {name:'Enviar mensagem'}).click();
+  await expect(chat.getByRole('status')).toContainText('Arquivar papéis');
+  expect((await state(page)).timer.phase).toBe('idle');
   await expect(page.getByRole('region', {name:'Ritmo Lite V4'})).toContainText('15 min de foco + 5 min de pausa');
   await page.getByRole('button', {name: /Priorizar com o Ritmo Lite/}).click();
   await chat.getByRole('button', {name: 'Escolher pelo tempo e energia'}).click();

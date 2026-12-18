@@ -36,3 +36,42 @@ def test_lite_consent_draft_and_outage(client, monkeypatch):
     result = client.post('/assistant', json=body)
     assert result.status_code == 503 and 'private error' not in result.text
     assert client.get('/state').json()['tasks'] == state['tasks']
+
+
+def test_lite_agenda_answers_do_not_guess_or_create(client, monkeypatch):
+    from test_app import task
+    signup(client)
+    monkeypatch.setenv('AI_PROVIDER', 'lite')
+    task(client, title='Confirmar prazo', minutes=15)
+    for index in range(12):
+        task(client, title=f'Outro item {index}', minutes=45)
+    before = client.get('/state').json()
+    def ask(message):
+        result = client.post('/assistant', json={'message': message, 'use_ai': True})
+        assert result.status_code == 200
+        assert result.json()['registration'] is None
+        return result.json()['reply']
+    assert '13 atividades pendentes' in ask('Quantas atividades pendentes tenho?')
+    assert 'Nenhum bloco' in ask('Tenho 19 minutos livres')
+    reply = ask('Tenho 20 minutos disponíveis. Qual atividade cabe com a pausa?')
+    assert 'Confirmar prazo' in reply and '15 min de foco + 5 min de pausa' in reply
+    after = client.get('/state').json()
+    assert after['tasks'] == before['tasks'] and after['timer']['phase'] == 'idle'
+
+
+def test_lite_respects_preparation_progress_and_scope():
+    from app.lite_queries import answer_agenda
+    from app.focus_policy import plan
+    ctx = dict(ui={'surface': 'overview'}, now='2026-12-18T09:00:00-03:00',
+               timer={'phase': 'idle'}, focus_policy={'recovery_until': 0}, pending_count=2,
+               tasks=[dict(title='Em andamento', status='pending', priority=2, scheduled_at=None, focus_plan=plan(45,5,15*60)),
+                      dict(title='Reunião', status='pending', priority=1, fixed_time=True, prep_minutes=10, scheduled_at='2026-12-18T09:29:00-03:00')])
+    question = 'Tenho 20 minutos disponíveis. Qual atividade cabe com a pausa?'
+    assert 'Nenhum bloco' in answer_agenda(question, ctx)
+    ctx['tasks'][1]['prep_minutes'] = 9
+    assert 'Em andamento' in answer_agenda(question, ctx)
+    ctx['timer']['phase'] = 'break'
+    assert 'pausa em andamento' in answer_agenda(question, ctx)
+    assert answer_agenda('Crie uma tarefa em 20 minutos', ctx) is None
+    ctx['ui']['surface'] = 'ideas'
+    assert answer_agenda(question, ctx) is None

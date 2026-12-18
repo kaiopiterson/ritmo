@@ -1,5 +1,6 @@
 'use client';
 import {useState, useImperativeHandle, type Ref} from 'react';
+import {createPortal} from 'react-dom';
 import {ListOrdered, ChevronDown, Play} from 'lucide-react';
 import {rankLite, type Activity, type Option, type Options} from './lite-engine';
 import type {DayWindow} from './day-planning';
@@ -12,8 +13,8 @@ function localDate(value?:number){
   return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
 export type LiteControls={show:(minutes?:number,energy?:number)=>void};
-export default function Lite({ref,tasks,now,window,busy,notice,review}:{
-  ref?:Ref<LiteControls>;tasks:Activity[];now:number;window?:DayWindow|null;busy:boolean;notice:string;review:(id:string)=>void;
+export default function Lite({ref,chatTarget,tasks,now,window,busy,notice,review}:{
+  chatTarget:HTMLDivElement|null;ref?:Ref<LiteControls>;tasks:Activity[];now:number;window?:DayWindow|null;busy:boolean;notice:string;review:(id:string)=>void;
 }){
   const [open,setOpen]=useState(false);
   const [energy,setEnergy]=useState(2);
@@ -27,12 +28,16 @@ export default function Lite({ref,tasks,now,window,busy,notice,review}:{
   const [editing,setEditing]=useState('');
   const [all,setAll]=useState(false);
 
-  const {rows,available}=open&&!notice&&tasks.length?rankLite(tasks,options,energy,minutes,now,window):{rows:[],available:0};
+  const {rows,available}=(open||chatTarget)&&!notice&&tasks.length?rankLite(tasks,options,energy,minutes,now,window):{rows:[],available:0};
   const first=rows.find(r=>!r.blocked.length);
   function update(id:string,change:Option){
     setOptions(prev=>({...prev,[id]:{...prev[id],...change}}));
   }
   return <section className={css.panel} aria-label="Ritmo Lite V4">
+    {chatTarget&&createPortal(notice||(!tasks.length?'Sem pendências.':first?
+      <><strong>{first.task.title}</strong><p>{first.block} min de foco + {first.rest} min de pausa</p>
+      <small>{tasks.length} pendentes · Energia {levels[energy-1].toLowerCase()} · Janela de {available} min</small></>
+      :'Nenhum bloco cabe agora com a pausa.'),chatTarget)}
     <button id="ritmo-lite-toggle" className={css.toggle} aria-expanded={open} onClick={()=>setOpen(!open)}>
       <ListOrdered size={20} aria-hidden/><span>Priorizar com o Ritmo Lite <small>V4</small></span><ChevronDown size={18} aria-hidden/>
     </button>
