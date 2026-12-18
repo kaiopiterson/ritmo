@@ -252,6 +252,7 @@ test('Lite V4 aparece em Meu dia e cancelar a revisão preserva o timer', async 
 
 test('chat da V4 identifica o servidor e abre a priorização sem enviar mensagem', async ({page}) => {
   await signup(page);
+  await addTask(page, {title: 'Arquivar papéis', minutes: 15});
   await page.route('**/api/state', async route => {
     const response = await route.fetch();
     const data = await response.json();
@@ -262,6 +263,11 @@ test('chat da V4 identifica o servidor e abre a priorização sem enviar mensage
   const chat = page.locator('.lite-chat');
   await expect(chat.getByRole('heading', {name: 'Ritmo Lite V4'})).toBeVisible();
   await expect(chat).not.toContainText('Groq');
+  await chat.getByLabel('Mensagem ao assistente').fill('Tenho 20 minutos livres e pouca energia. Por onde começo?');
+  await chat.getByRole('button', {name:'Enviar mensagem'}).click();
+  await expect(page.getByLabel('Minutos livres')).toHaveValue('20');
+  await expect(page.getByRole('region', {name:'Ritmo Lite V4'})).toContainText('15 min de foco + 5 min de pausa');
+  await page.getByRole('button', {name: /Priorizar com o Ritmo Lite/}).click();
   await chat.getByRole('button', {name: 'Escolher pelo tempo e energia'}).click();
   await expect(page.getByRole('button', {name: /Priorizar com o Ritmo Lite/})).toHaveAttribute('aria-expanded', 'true');
 });

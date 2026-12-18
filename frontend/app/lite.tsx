@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useState, useImperativeHandle, type Ref} from 'react';
 import {ListOrdered, ChevronDown, Play} from 'lucide-react';
 import {rankLite, type Activity, type Option, type Options} from './lite-engine';
 import type {DayWindow} from './day-planning';
@@ -11,12 +11,18 @@ function localDate(value?:number){
   const d=new Date(value*1000);
   return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
-export default function Lite({tasks,now,window,busy,notice,review}:{
-  tasks:Activity[];now:number;window?:DayWindow|null;busy:boolean;notice:string;review:(id:string)=>void;
+export type LiteControls={show:(minutes?:number,energy?:number)=>void};
+export default function Lite({ref,tasks,now,window,busy,notice,review}:{
+  ref?:Ref<LiteControls>;tasks:Activity[];now:number;window?:DayWindow|null;busy:boolean;notice:string;review:(id:string)=>void;
 }){
   const [open,setOpen]=useState(false);
   const [energy,setEnergy]=useState(2);
   const [minutes,setMinutes]=useState(45);
+  useImperativeHandle(ref,()=>({show(duration,level){
+    if(duration!==undefined)setMinutes(duration);
+    if(level!==undefined)setEnergy(level);
+    setOpen(true);
+  }}),[]);
   const [options,setOptions]=useState<Options>({});
   const [editing,setEditing]=useState('');
   const [all,setAll]=useState(false);
@@ -38,7 +44,7 @@ export default function Lite({tasks,now,window,busy,notice,review}:{
       <div className={css.controls}>
         <div role="group" aria-label="Energia disponível"><strong>Energia disponível</strong>
         <div className={css.levels}>{levels.map((name,i)=><button key={name} aria-pressed={energy===i+1} onClick={()=>setEnergy(i+1)}>{name}</button>)}</div></div>
-        <label>Tempo livre · {minutes} min<input aria-label="Minutos livres" type="range" min="5" max="240" step="5" value={minutes} onChange={e=>setMinutes(+e.target.value)}/></label>
+        <label>Tempo livre · {minutes} min<input aria-label="Minutos livres" type="range" min="1" max="240" step="1" value={minutes} onChange={e=>setMinutes(+e.target.value)}/></label>
       </div>
       {available<minutes&&<p>Janela disponível de {available} min antes do próximo compromisso ou da preparação.</p>}
       <div className={css.pick}>
