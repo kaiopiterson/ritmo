@@ -24,6 +24,7 @@ def test_lite_consent_draft_and_outage(client, monkeypatch):
     monkeypatch.setattr(httpx.Client, 'post', post)
     result = client.post('/assistant', json=body).json()
     assert result['registration']['draft']['activities'][0]['title'] == 'Ler'
+    assert result['reply'].count('Confirmar registro') == 1 and len(result['reply']) < 100
     assert client.get('/state').json()['tasks'] == state['tasks']
     assert calls == ['http://host.docker.internal:11434/api/chat']
     advice = client.post('/assistant', json={**body, 'message': 'Sugira um passo sem alterar minha agenda.'}).json()
@@ -89,3 +90,58 @@ def test_registration_requires_positive_request():
     for command in ['Crie uma atividade para ler', 'Agende um retorno', 'Agenda uma reunião',
                     'Quero registrar a leitura', 'Pode adicionar uma tarefa?', 'Prepare uma rotina curta']:
         assert wants_registration(command), command
+
+
+def test_short_replies_preserve_titles_questions_and_times():
+    from app.lite_reply import concise
+    assert concise('Claro! Primeiro, abra o documento. Depois, envie a proposta.') == 'Abra o documento.'
+    assert concise('1. Abra o documento.\n2. Escreva o título.') == 'Abra o documento.'
+    assert concise('Pegue o caderno e anote o prazo.') == 'Pegue o caderno.'
+    assert concise('Confira com a Dra. Rita às 10:30. Depois, anote.') == 'Confira com a Dra. Rita às 10:30.'
+    assert concise('Abra “Projeto. Etapa 2”. Depois, leia.') == 'Abra “Projeto. Etapa 2”.'
+    assert concise('Qual é o prazo? Quem vai participar?') == 'Qual é o prazo?'
+    assert concise('Separe papel e caneta.') == 'Separe papel e caneta.'
+    assert concise('palavra ' * 60).endswith('?')
+
+
+def test_lite_switches_to_named_activity_without_previous_topic(monkeypatch):
+    calls = []
+    def post(self, url, **kwargs):
+        calls.append(kwargs['json']['messages'])
+        content = json.dumps({'reply': 'Abra o caderno. Depois escreva uma frase.'})
+        return httpx.Response(200, request=httpx.Request('POST', url), json={'message': {'content': content}})
+    monkeypatch.setattr(httpx.Client, 'post', post)
+    context = {'ui': {'surface': 'overview'}, 'tasks': [
+        {'title': 'Separar recibos', 'status': 'pending'},
+        {'title': 'Estudar história', 'status': 'pending'}]}
+    history = [{'role': 'assistant', 'content': 'Separar recibos'}]
+    provider = ai.LiteProvider()
+    answer = provider.respond('Como começar a estudar história?', context, history)
+    assert answer.reply == 'Abra o caderno.' and answer.registration is None
+    assert 'Estudar história' in str(calls[0]) and 'Separar recibos' not in str(calls[0])
+    provider.respond('E agora?', context, history)
+    assert history[0] in calls[1]
+    assert len(context['tasks']) == 2
+
+
+def test_lite_ambiguous_and_scoped_requests_keep_context():
+    from app.lite_reply import named_activity
+    context = {'ui': {'surface': 'overview'}, 'tasks': [
+        {'title': 'Revisar projeto azul', 'status': 'pending'},
+        {'title': 'Revisar projeto verde', 'status': 'pending'}]}
+    assert named_activity('Revisar projeto', context) is None
+    context['ui']['surface'] = 'ideas'
+    assert named_activity('Revisar projeto azul', context) is None
+
+
+def test_lite_clarifies_a_broad_task_without_guessing():
+    context = {'ui': {'surface': 'overview'}, 'tasks': [{'title': 'Arrumar o quarto', 'status': 'pending'}]}
+    answer = ai.LiteProvider().respond('Como começar a arrumar o quarto?', context, [])
+    assert answer.reply == 'Em “Arrumar o quarto”, o que precisa de atenção primeiro?'
+    assert answer.registration is None
+
+
+def test_first_step_for_deadline_does_not_assume_a_recipient():
+    context = {'ui': {'surface': 'overview'}, 'tasks': [{'title': 'Confirmar prazo do orçamento', 'status': 'pending'}]}
+    answer = ai.LiteProvider().respond('Como começar a confirmar o prazo do orçamento?', context, [])
+    assert 'Qual é a data limite' in answer.reply and answer.registration is None

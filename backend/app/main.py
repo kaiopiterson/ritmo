@@ -1532,7 +1532,9 @@ def assistant(body: ChatIn, request: Request, db: DB, user: Account):
         assistant_failure(error)
     allowed=assistant_surfaces.PROFILES[body.surface]['can_register']
     registration=assistant_registration.prepare(db,user,draft,scope_key,body.project_id) if draft and allowed else None
-    reply=intent.reply+ ('\n\nProposta preparada, ainda não registrada. Revise e use Confirmar registro para salvar.' if registration else '')
+    reply = intent.reply
+    if registration and status['provider'] != 'lite':
+        reply += '\n\nProposta preparada, ainda não registrada. Revise e use Confirmar registro para salvar.'
     if draft and not allowed:reply+='\n\nNesta área, vamos explorar sem criar compromissos. Para registrar atividades, use Meu dia, Projetos ou Rotinas.'
     db.add(AssistantMessage(user_id=user.id, role='user', content=body.message,surface=scope_key))
     db.add(AssistantMessage(user_id=user.id, role='assistant', content=reply,surface=scope_key))
