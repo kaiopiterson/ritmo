@@ -45,7 +45,7 @@ def answer_agenda(message, context):
         return 'Abra Priorizar em Meu dia para comparar todas as suas pendências.'
     now = datetime.fromisoformat(context['now']).timestamp()
     if context['timer']['phase'] != 'idle' or context['focus_policy']['recovery_until'] > now:
-        return 'Respeite o ciclo ou a pausa em andamento. Podemos escolher o próximo passo depois.'
+        return 'Respeite o ciclo ou a pausa em andamento.'
     minutes = int(free[1]) if free else 45
     available = minutes
     choices = []
@@ -65,5 +65,5 @@ def answer_agenda(message, context):
         choices.append((-score, work+rest, task['title'], work, rest))
     for _, cost, title, work, rest in sorted(choices):
         if cost <= available:
-            return f'Para uma janela de {minutes} min, sugiro “{title}”. Reserve {work} min de foco + {rest} min de pausa. Nada foi iniciado.'
-    return 'Nenhum bloco com pausa cabe agora. Você pode revisar as opções em Meu dia.'
+            return f'Sugestão para {minutes} min — {title} · {work} min de foco + {rest} min de pausa.'
+    return 'Nenhum bloco com pausa cabe agora.'

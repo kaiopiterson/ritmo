@@ -77,3 +77,7 @@ Para ativar o chat V4, configure AI_PROVIDER=lite no ambiente do servidor. A API
 A revisão 717ee7d ativou o chat local em produção. Na validação seguinte, a contagem de pendências e a escolha por tempo passaram a usar dados da agenda. A resposta de tempo na web acompanha o painel, inclusive esforço e dependências temporárias. A API usa as informações persistidas e mantém a pausa mínima. As consultas não iniciam o foco nem registram atividades. O chat livre continua sujeito à autorização de contexto.
 
 A revisão 7e7ef40 corrigiu as consultas de contagem e tempo em produção. Na validação de conversa livre, uma referência à agenda foi interpretada como pedido de rascunho. A correção exige intenção positiva de registro e preserva a proposta anterior em consultas somente de orientação.
+
+## Uma ação por resposta
+
+A revisão 6c8ecda corrigiu os rascunhos indevidos em produção. A evolução seguinte orienta a V4 a oferecer um passo curto ou uma pergunta de esclarecimento. Quando a mensagem de Meu dia identifica uma pendência específica, o modelo recebe o título e o contexto de tempo sem misturar a conversa anterior. Perguntas de continuidade mantêm o histórico. O resumo de tempo preserva foco e pausa. A proposta continua exigindo confirmação.
