@@ -63,3 +63,11 @@ Em 24/11/2026 o PR #13 publicou a API (`f7f2cda`), o PR #14 publicou o APK 1.1.0
 Próximas prioridades propostas: cadastrar `GOOGLE_ANDROID_CLIENT_ID` no `.env.google` e recriar somente a API; testar login Google, atualização sobre a TWA, timer e widget em aparelho Android; migrar outras áreas aos poucos e avaliar captura de conversa nativa. Em paralelo: validar linguagem e sugestões por área com uso real, decidir recorrência e lembretes, e evoluir revisão, resumo e exportação da conversa com controles dos dois participantes. Não são compromissos de prazo.
 
 [Detalhes de validação](../VALIDACAO.md) · [Menus e comunicação](contextos-e-comunicacao.md) · [Apresentação editável](divulgacao/ritmo-apresentacao.pptx).
+
+## Ritmo Lite V4 em Meu dia
+
+O motor de priorização foi preparado sobre 914e34d e testado em d466ab3 na web antes da integração pela main. O acesso passou para o topo de Meu dia, inclusive na visão simplificada. Sem pendências ou durante um ciclo, o painel explica a situação. Energia, tempo livre e ajustes são temporários. A sugestão usa as atividades da sessão no navegador e só inicia o foco após confirmação nativa.
+
+O teste em e2e/tests/day-planning.spec.ts cobre o acesso, a revisão e o cancelamento em conta descartável. Para verificar o cálculo, execute `node --experimental-strip-types scripts/test-lite.mjs` com Node 22. O histórico operacional fica no registro privado de testes.
+
+Para ativar o chat V4, configure AI_PROVIDER=lite no ambiente do servidor. A API usa o Ollama do host Docker com ritmo-lite-v2:3b, requer autorização de contexto e nunca alterna para outro provedor em caso de falha. O motor de prioridade funciona no navegador, inclusive com o modelo desligado. O microfone continua a usar o serviço de voz do navegador. O chat prepara propostas de registro em áreas permitidas. O usuário revisa o cartão antes de confirmar.
