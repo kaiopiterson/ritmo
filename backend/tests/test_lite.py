@@ -100,6 +100,9 @@ def test_short_replies_preserve_titles_questions_and_times():
     assert concise('Confira com a Dra. Rita às 10:30. Depois, anote.') == 'Confira com a Dra. Rita às 10:30.'
     assert concise('Abra “Projeto. Etapa 2”. Depois, leia.') == 'Abra “Projeto. Etapa 2”.'
     assert concise('Qual é o prazo? Quem vai participar?') == 'Qual é o prazo?'
+    assert concise('Abrir o aplicativo e selecionar a aba da agenda.') == 'Abrir o aplicativo.'
+    assert concise('Fechar os olhos e relaxar por 30 segundos.') == 'Fechar os olhos.'
+    assert concise('Você pode anotar o prazo e conferir o custo.') == 'Você pode anotar o prazo.'
     assert concise('Separe papel e caneta.') == 'Separe papel e caneta.'
     assert concise('palavra ' * 60).endswith('?')
 

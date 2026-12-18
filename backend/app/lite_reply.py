@@ -40,6 +40,10 @@ def first_step(message, title):
     return f'Em “{title}”, o que precisa de atenção primeiro?'
 
 
+# The model also coordinates two actions in the infinitive.
+_INFINITIVES = re.compile(r',?\s+e\s+(?=(?:[a-záéíóúâêôãõç]{2,}(?:ar|er|ir)|pôr)\b)', re.I)
+_ACTION = re.compile(r'^(?:[a-záéíóúâêôãõç]{2,}(?:ar|er|ir)|pôr|você pode|tente|comece por)\b', re.I)
+
 # Prefer a complete sentence to a character cutoff.
 _BOUNDARY = re.compile(r'(?<=[!?])\s+|(?<!\bSr\.)(?<!\bSra\.)(?<!\bDr\.)(?<!\bDra\.)(?<=\.)\s+|[\r\n]+|;\s+|,\s+(?=depois\b|em seguida\b|então\b)', re.I)
 _NEXT = re.compile(r',?\s+(?:e\s+)?(?:depois|em seguida|logo após|a seguir)\s*,?\s+|,?\s+e\s+(?=(?:abra|anote|envie|escreva|liste|faça|pegue|separe|escolha|confirme|verifique|revise|defina|organize|marque|agende|comece|guarde|prepare|registre|procure|leia|acesse|pergunte|responda)\b)', re.I)
@@ -58,6 +62,10 @@ def concise(text):
         if not step or step.endswith(':') or step.casefold().rstrip('!.') in {'claro', 'vamos lá', 'entendi', 'com certeza', 'ótimo'}:
             continue
         extra = _NEXT.search(step)
+        if _ACTION.match(step):
+            second = _INFINITIVES.search(step)
+            if second and (not extra or second.start() < extra.start()):
+                extra = second
         if extra and len(step[:extra.start()].split()) >= 2:
             step = step[:extra.start()].rstrip(' ,') + '.'
         step = re.sub(r'\x00(\d+)\x00', lambda m: quoted[int(m[1])], step)
