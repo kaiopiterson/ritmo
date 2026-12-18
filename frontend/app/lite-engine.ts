@@ -77,3 +77,13 @@ export function rankLite(tasks:Activity[], opts:Options, energy:number, minutes:
   rows.sort((a,b)=>Number(!!a.blocked.length)-Number(!!b.blocked.length)||b.points-a.points||a.slack-b.slack||a.block+a.rest-b.block-b.rest||a.task.title.localeCompare(b.task.title,'pt-BR'));
   return {available,rows};
 }
+
+// Only intercept requests to choose a task. Leave creation and editing to the chat.
+export function freeWindow(message:string){
+  const q=message.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+  const match=q.match(/^(?:eu )?(?:so )?(?:tenho|disponho de|sobram|restam) (?:so |apenas )?(\d{1,3})\s*(?:minutos?|min)\b(.*)$/);
+  if(!match||+match[1]<1||+match[1]>240)return;
+  const tail=match[2].replace(/[?!.,;]+/g,' ').replace(/\s+/g,' ').trim();
+  if(!/^(?:(?:livres?|disponiveis|agora|hoje|e|com|pouca energia|energia baixa|muita energia|energia alta|energia media|por onde comeco|o que (?:fazer|faco|priorizar|cabe|da para fazer)|qual (?:a )?(?:proxima )?(?:tarefa|atividade)(?: cabe)?|com (?:a )?pausa|sem alterar (?:a |minha )?agenda)(?: |$))*$/.test(tail))return;
+  return {minutes:+match[1],energy:/pouca energia|energia baixa/.test(q)?1:/muita energia|energia alta/.test(q)?3:/energia media/.test(q)?2:undefined};
+}

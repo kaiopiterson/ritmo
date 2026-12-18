@@ -268,3 +268,8 @@ body:has(.session-continuity) .page-content{padding-bottom:150px}
 .lite-chat .ai-consent{font-size:12px!important;color:#435d50;align-items:flex-start}
 .lite-chat .chat-suggestions button{font-size:12px;white-space:normal;min-height:38px}
 #ritmo-chat,#ritmo-lite-toggle{scroll-margin-top:100px}
+
+.lite-answer{border:1px solid #c7dbc1;background:#f1f7ec;color:#214d3e;margin:12px;padding:14px;border-radius:14px;overflow-wrap:anywhere;font-size:14px;line-height:1.5}
+.lite-answer small{display:block;color:#466450;font-size:12px;margin-bottom:6px}
+.lite-answer p{margin:4px 0}
+.lite-answer button{margin-right:10px;min-height:38px}
