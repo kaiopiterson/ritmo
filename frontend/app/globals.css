@@ -249,3 +249,22 @@ body:has(.session-continuity) .page-content{padding-bottom:150px}
 @media (max-width: 520px) { .day-menu { margin-left: 0; } .day-menu-items { left: 0; right: auto; min-width: min(280px, 80vw); } .intention-card h2 { font-size: 1.25rem; } }
 .short-time .next-step-alternative, .intention-actions .next-step-alternative, .dismiss-choice, .capacity .next-step-alternative, .routine-history .next-step-alternative, .duration-question .next-step-alternative { min-height: 44px; align-items: center; margin-top: 0; }
 .day-notice .icon-button { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+
+/* Assistente local */
+.lite-chat{border-radius:18px;border-color:#d8e4d6}
+.lite-chat .assistant-heading{background:#eff6e9;gap:12px;padding:16px}
+.lite-chat .assistant-heading h2{font-size:16px;color:#214d3e}
+.lite-chat .assistant-heading p{font-size:12px;color:#486654}
+.lite-chat .assistant-icon{background:#214d3e;color:#e1f4c6;flex-shrink:0}
+.lite-chat .ai-config-button{margin-left:auto}
+.lite-chat .lite-quick{display:flex;gap:8px;align-items:center;justify-content:center;width:calc(100% - 28px);margin:10px 14px;background:#214d3e;color:white;font:inherit;font-size:13px;border:0;border-radius:12px;padding:12px;cursor:pointer}
+.lite-chat .chat-body{height:clamp(210px,32vh,360px);background:#fafbf8;padding:14px}
+.lite-chat .chat-message,.lite-chat .chat-message span{font-size:14px;line-height:1.55;min-width:0}
+.lite-chat .chat-message span{padding:11px 13px;border-radius:14px 14px 14px 3px;background:white;border:1px solid #e3e9de;color:#244537}
+.lite-chat .chat-message.user span{background:#214d3e;color:white;border-radius:14px 14px 3px 14px}
+.lite-chat .chat-input{border-color:#b4c8b9;border-radius:14px}
+.lite-chat .chat-input:focus-within{outline:2px solid #528065}
+.lite-chat .chat-input input{font-size:16px;min-width:0}
+.lite-chat .ai-consent{font-size:12px!important;color:#435d50;align-items:flex-start}
+.lite-chat .chat-suggestions button{font-size:12px;white-space:normal;min-height:38px}
+#ritmo-chat,#ritmo-lite-toggle{scroll-margin-top:100px}

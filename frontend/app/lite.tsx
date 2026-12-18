@@ -27,7 +27,7 @@ export default function Lite({tasks,now,window,busy,notice,review}:{
     setOptions(prev=>({...prev,[id]:{...prev[id],...change}}));
   }
   return <section className={css.panel} aria-label="Ritmo Lite V4">
-    <button className={css.toggle} aria-expanded={open} onClick={()=>setOpen(!open)}>
+    <button id="ritmo-lite-toggle" className={css.toggle} aria-expanded={open} onClick={()=>setOpen(!open)}>
       <ListOrdered size={20} aria-hidden/><span>Priorizar com o Ritmo Lite <small>V4</small></span><ChevronDown size={18} aria-hidden/>
     </button>
     {open&&(!tasks.length||notice)&&<div className={css.body} role="status">

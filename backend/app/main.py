@@ -29,7 +29,7 @@ from .conversation_audio import save_consent, withdraw_consent, invalidate_conse
 from .conversations import ACTIVE as CONVERSATION_ACTIVE, conversation_state, reconcile_conversation, control_conversation
 from .migrations import migrate
 from .projects import project_state, delivery_progress
-from .ai import provider, LocalProvider, OpenAIProvider, GROQ_MODEL
+from .ai import provider, LocalProvider, OpenAIProvider, GROQ_MODEL, LITE_MODEL
 from .assistant_budget import reserve
 from .assistant_context import get_profile, build_context, DEFAULT_GOAL, DEFAULT_PREFERENCES, DEFAULT_STARTER
 from .assistant_errors import explain, ConnectionNotConfigured, CredentialUnavailable
@@ -1318,6 +1318,8 @@ def validate_assistant_scope(db,user,surface,project_id=None,routine_id=None):
 
 
 def connection_status(db, user):
+    if os.getenv('AI_PROVIDER') == 'lite':
+        return {'provider': 'lite', 'source': 'platform', 'configured': True, 'model': LITE_MODEL, 'masked_key': None, 'encryption_available': False}
     if os.getenv('AI_PROVIDER') == 'groq':
         return {'provider': 'groq', 'source': 'platform', 'configured': bool(os.getenv('GROQ_API_KEY')), 'model': os.getenv('GROQ_MODEL', GROQ_MODEL), 'masked_key': None, 'encryption_available': False}
     profile = get_profile(db, user)
@@ -1349,6 +1351,8 @@ def selected_assistant(db, user, status):
 
 
 def assistant_failure(error):
+    if os.getenv('AI_PROVIDER') == 'lite':
+        raise HTTPException(503, 'O Ritmo Lite V4 não conseguiu responder. Tente novamente ou use Priorizar em Meu dia. Sua agenda foi preservada.', headers={'X-Ritmo-AI-Error': 'lite_unavailable'}) from None
     http_status, code, message = explain(error, 'groq' if os.getenv('AI_PROVIDER') == 'groq' else 'openai')
     # Do not log exception text, API response bodies, credentials or personal data.
     logging.getLogger('ritmo.assistant').warning('assistant_failure code=%s status=%d', code, http_status)
@@ -1365,15 +1369,15 @@ def check_openai(body: ConnectionCheckIn, request: Request, db: DB, user: Accoun
         raise HTTPException(400, 'Confirme que deseja fazer uma chamada de teste à API. Ela pode consumir créditos e não envia suas tarefas.')
     throttle(('assistant-check', user.id), 12)
     status = connection_status(db, user)
-    if status['provider'] not in ('openai', 'groq') or not status['configured']:
+    if status['provider'] not in ('openai', 'groq', 'lite') or not status['configured']:
         assistant_failure(ConnectionNotConfigured())
-    if status['provider'] == 'groq':
+    if status['provider'] in ('groq', 'lite'):
         reserve(engine, user.id)
     try:
         selected_assistant(db, user, status).respond('Confirme brevemente que o assistente está disponível, sem propor ações.', {'app': {'name': 'Ritmo', 'purpose': 'Organizar rotinas, foco e pausas'}, 'tasks': []}, [])
     except Exception as error:
         assistant_failure(error)
-    return {'ok': True, 'model': status['model'], 'message': 'A IA do Ritmo respondeu ao teste. Você já pode autorizar o contexto no chat e enviar sua mensagem.' if status['provider'] == 'groq' else 'A OpenAI respondeu ao teste com a chave e o modelo salvos. Você já pode autorizar o contexto no chat e enviar sua mensagem.'}
+    return {'ok': True, 'model': status['model'], 'message': 'A IA do Ritmo respondeu ao teste. Você já pode autorizar o contexto no chat e enviar sua mensagem.' if status['provider'] in ('groq', 'lite') else 'A OpenAI respondeu ao teste com a chave e o modelo salvos. Você já pode autorizar o contexto no chat e enviar sua mensagem.'}
 
 
 class ProfileIn(BaseModel):
@@ -1413,7 +1417,7 @@ class ConnectionIn(BaseModel):
 
 @app.put('/assistant/connection')
 def connect_openai(body: ConnectionIn, db: DB, user: Account):
-    if os.getenv('AI_PROVIDER') == 'groq':
+    if os.getenv('AI_PROVIDER') in ('groq', 'lite'):
         raise HTTPException(409, 'A IA é gerenciada pela plataforma Ritmo. Você não precisa cadastrar uma chave pessoal.')
     connection = db.get(OpenAIConnection, user.id)
     key = body.api_key.get_secret_value().strip() if body.api_key else ''
@@ -1508,9 +1512,11 @@ def assistant(body: ChatIn, request: Request, db: DB, user: Account):
     if os.getenv('AI_PROVIDER') != 'groq':
         throttle(('assistant', user.id), 60)
     status = connection_status(db, user)
+    if status['provider'] == 'lite' and not body.use_ai:
+        raise HTTPException(400, 'Autorize o uso do contexto desta área pelo Ritmo Lite V4 no servidor do Ritmo.')
     if status['provider'] != 'local' and not body.use_ai:
         raise HTTPException(400, 'Autorize o envio do seu objetivo, preferências, contexto das rotinas e conversa para a Groq' if status['provider'] == 'groq' else 'Autorize o envio do seu objetivo, preferências, contexto das rotinas e conversa para a OpenAI')
-    if status['provider'] == 'groq':
+    if status['provider'] in ('groq', 'lite'):
         if not status['configured']:
             assistant_failure(ConnectionNotConfigured())
         reserve(engine, user.id)
