@@ -26,6 +26,9 @@ def test_lite_consent_draft_and_outage(client, monkeypatch):
     assert result['registration']['draft']['activities'][0]['title'] == 'Ler'
     assert client.get('/state').json()['tasks'] == state['tasks']
     assert calls == ['http://host.docker.internal:11434/api/chat']
+    advice = client.post('/assistant', json={**body, 'message': 'Sugira um passo sem alterar minha agenda.'}).json()
+    assert advice['registration'] is None
+    assert client.get('/state').json()['assistant_registration']['id'] == result['registration']['id']
     result = client.post('/assistant', json={**body, 'surface': 'ideas'}).json()
     assert result['registration'] is None
 
@@ -75,3 +78,14 @@ def test_lite_respects_preparation_progress_and_scope():
     assert answer_agenda('Crie uma tarefa em 20 minutos', ctx) is None
     ctx['ui']['surface'] = 'ideas'
     assert answer_agenda(question, ctx) is None
+
+
+def test_registration_requires_positive_request():
+    from app.lite_queries import wants_registration
+    for question in ['Como começar sem alterar minha agenda?', 'Veja minha agenda', 'Não crie uma tarefa',
+                     'Me ajude a criar um plano sem registrar nada', 'Como agendar uma atividade?',
+                     'O que cabe na agenda?', 'Não quero uma proposta, só uma dica', 'Agenda de hoje']:
+        assert not wants_registration(question), question
+    for command in ['Crie uma atividade para ler', 'Agende um retorno', 'Agenda uma reunião',
+                    'Quero registrar a leitura', 'Pode adicionar uma tarefa?', 'Prepare uma rotina curta']:
+        assert wants_registration(command), command

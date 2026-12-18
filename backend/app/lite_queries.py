@@ -5,11 +5,30 @@ import re
 import unicodedata
 
 
+def normalize(message):
+    return ' '.join(unicodedata.normalize('NFKD', message.casefold()).encode('ascii', 'ignore').decode().split())
+
+
+def wants_registration(message):
+    """Require a positive request. A reference to 'minha agenda' is not a command."""
+    query = normalize(message)
+    if re.search(r'\b(?:nao|nunca|sem|evite)\b.{0,48}\b(?:cri|adicion|inclu|agend|registr|cadastr|salv|alter|mex|marc|mud|propost|rascunh)\w*', query):
+        return False
+    if re.match(r'^(?:como|por que|onde|quando|qual|o que)\b', query):
+        return False
+    return bool(re.search(
+        r'\b(?:crie|cria|criar|adicione|adiciona|adicionar|inclua|inclui|incluir|agende|agendar|'
+        r'registre|registra|registrar|cadastre|cadastra|cadastrar|marque|marcar)\b'
+        r'|^(?:por favor,? )?agenda (?:uma?|meu|minha|o|a|para) '
+        r'|\b(?:monte|montar|planeje|planejar|prepare|preparar) (?:uma? )?(?:rotina|atividade|tarefa|registro|proposta)\b',
+        query))
+
+
 def answer_agenda(message, context):
     if context.get('ui', {}).get('surface') != 'overview' or 'pending_count' not in context:
         return None
-    query = unicodedata.normalize('NFKD', message.casefold()).encode('ascii', 'ignore').decode().strip()
-    if re.search(r'\b(cri[ea]r?|adicion\w+|agend[ea]r|agende|registr\w+|cadastr\w+|inclu\w+|marque|exclu\w+|adiar)\b', query):
+    query = normalize(message)
+    if wants_registration(query):
         return None
     count = context['pending_count']
     if re.fullmatch(r'(?:eu )?(?:tenho )?quantas? (?:atividades|tarefas|pendencias)(?: (?:pendentes|tenho|eu|em aberto|na minha agenda|ainda|no total))*[?!. ]*', query):
