@@ -11,8 +11,8 @@ function localDate(value?:number){
   const d=new Date(value*1000);
   return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
-export default function Lite({tasks,now,window,busy,review}:{
-  tasks:Activity[];now:number;window?:DayWindow|null;busy:boolean;review:(id:string)=>void;
+export default function Lite({tasks,now,window,busy,notice,review}:{
+  tasks:Activity[];now:number;window?:DayWindow|null;busy:boolean;notice:string;review:(id:string)=>void;
 }){
   const [open,setOpen]=useState(false);
   const [energy,setEnergy]=useState(2);
@@ -20,8 +20,8 @@ export default function Lite({tasks,now,window,busy,review}:{
   const [options,setOptions]=useState<Options>({});
   const [editing,setEditing]=useState('');
   const [all,setAll]=useState(false);
-  if(!tasks.length)return null;
-  const {rows,available}=open?rankLite(tasks,options,energy,minutes,now,window):{rows:[],available:0};
+
+  const {rows,available}=open&&!notice&&tasks.length?rankLite(tasks,options,energy,minutes,now,window):{rows:[],available:0};
   const first=rows.find(r=>!r.blocked.length);
   function update(id:string,change:Option){
     setOptions(prev=>({...prev,[id]:{...prev[id],...change}}));
@@ -30,7 +30,10 @@ export default function Lite({tasks,now,window,busy,review}:{
     <button className={css.toggle} aria-expanded={open} onClick={()=>setOpen(!open)}>
       <ListOrdered size={20} aria-hidden/><span>Priorizar com o Ritmo Lite <small>V4</small></span><ChevronDown size={18} aria-hidden/>
     </button>
-    {open&&<div className={css.body}>
+    {open&&(!tasks.length||notice)&&<div className={css.body} role="status">
+      {notice||'Adicione uma atividade em Meu dia para receber uma sugestão.'}
+    </div>}
+    {open&&!!tasks.length&&!notice&&<div className={css.body}>
       <p>Escolha seu ritmo agora. A ordem sugerida não altera sua agenda.</p>
       <div className={css.controls}>
         <div role="group" aria-label="Energia disponível"><strong>Energia disponível</strong>

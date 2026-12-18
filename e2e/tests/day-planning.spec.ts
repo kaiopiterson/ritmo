@@ -228,3 +228,21 @@ test('rotina acompanhada pergunta quanto tempo levou, sem timer, e guarda uma ob
   expect(history).toHaveLength(1);
   expect(history[0]).toMatchObject({estimate_minutes: 20, reported_minutes: 35, focus_seconds: 0});
 });
+
+test('Lite V4 aparece em Meu dia e cancelar a revisão preserva o timer', async ({page}) => {
+  await signup(page);
+  const toggle = page.getByRole('button', {name: /Priorizar com o Ritmo Lite/});
+  await expect(toggle).toBeVisible();
+  await addTask(page, {title: 'Separar documentos', minutes: 15});
+  await page.reload();
+  await dayMenu(page, 'Hoje quero simplificar');
+  await toggle.click();
+  const panel = page.getByRole('region', {name: 'Ritmo Lite V4'});
+  await expect(panel).toContainText('Separar documentos');
+  await panel.getByRole('button', {name: 'Revisar início'}).click();
+  const dialog = page.getByRole('dialog', {name: 'Vamos confirmar?', exact: true});
+  await expect(dialog.getByRole('button', {name: 'Confirmar alterações'})).toBeVisible();
+  await dialog.getByRole('button', {name: 'Cancelar', exact: true}).click();
+  await expect(dialog).toBeHidden();
+  expect((await state(page)).timer.phase).toBe('idle');
+});
